@@ -1,6 +1,6 @@
 # Folio bookstore
 
-[![Verified milestones: 3 of 6](https://img.shields.io/badge/verified_milestones-3_of_6-28594a)](PROJECT_TRACKER.md#milestones)
+[![Verified milestones: 4 of 6](https://img.shields.io/badge/verified_milestones-4_of_6-28594a)](PROJECT_TRACKER.md#milestones)
 
 Folio is a multilingual ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, save books to a shelf, and manage a shopping cart with market-specific prices.
 
@@ -19,20 +19,20 @@ Folio is a multilingual ebook storefront for a full-stack portfolio project. The
 
 <details>
   <summary>View the shopping cart</summary>
-  <p><img src="docs/screenshots/cart.png" alt="Shopping cart with quantity controls for two books and a USD subtotal in the order summary."></p>
+  <p><img src="docs/screenshots/cart.png" alt="Reviewed cart with two books, USD subtotal, a fictional reader selector and the Place demo order button."></p>
 </details>
 
 ## Roadmap progress
 
-**Catalog, product pages, and cart are verified.** The storefront supports English and Brazilian Portuguese for the United States and Brazil. Visitors can browse the Brazilian catalog in English and see its BRL prices, or browse the US catalog in Portuguese and see its USD prices. The selected country determines which books are available and what they cost.
+**The database-backed store supports browsing through demo checkout.** The storefront supports English and Brazilian Portuguese for the United States and Brazil. Visitors can browse the Brazilian catalog in English and see its BRL prices, or browse the US catalog in Portuguese and see its USD prices. The selected country determines which books are available and what they cost.
 
 | Milestone | Status | Available today | Remaining work |
 | --- | --- | --- | --- |
 | 1. Project foundation | Verified | Flask storefront and API, PostgreSQL migrations, and seeded US/BR offers | Foundation checks passed. |
 | 2. Catalog and product pages | Verified | Independent language and country controls, market pricing, search, genre filters, sorting, four books per page, and linkable book details | Catalog acceptance checks passed. |
 | 3. Shopping cart | Verified | Persistent cart, market-specific subtotals, explicit price review, keyboard controls, and screen reader announcements | Cart acceptance checks passed. |
-| 4. Checkout and inventory | In progress | Transactional checkout with stock locks and price checks | Connect the cart and show actionable checkout conflicts. |
-| 5. Confirmation and recovery | In progress | Idempotent order creation and immutable purchase summaries | Connect the confirmation and network-retry flows to the storefront. |
+| 4. Checkout and inventory | Verified | Reviewed-cart checkout with fictional readers, atomic stock deductions, confirmation, and editable stock conflicts | Checkout and inventory checks passed. |
+| 5. Confirmation and recovery | In progress | Idempotent order creation and immutable purchase summaries | Verify access to the original purchase summary after leaving the confirmation and switching markets. |
 | 6. Publication | In progress | GitHub Pages storefront preview | Publish the public HTTPS store, verify a mobile purchase, and document CI tests and reproducible performance measurements. Complete the [high-priority security and local privacy tasks](PROJECT_TRACKER.md#high-priority-release-tasks), including SQL injection, DDoS and bot defenses and an LGPD applicability review. |
 
 A milestone is verified when all its acceptance checks pass. The tracker records those checks, the remaining effort estimates, and the session log. [Project tracker](PROJECT_TRACKER.md)
@@ -73,7 +73,9 @@ Versioned SQL migrations live in `backend/migrations/`. The initializer applies 
 
 Cart endpoints use an anonymous UUID sent in the `Authorization: Bearer <uuid>` header. The browser keeps this key locally. PostgreSQL stores the book IDs and quantities. Cart changes leave inventory available to other buyers until checkout. The static Pages preview keeps a separate cart in browser storage.
 
-Open a book, choose **Add to cart**, then follow **Cart**. Switching markets preserves quantities and lists unavailable items. Only eligible lines contribute to the subtotal. **Review cart** checks current offers again. If prices or availability changed, the cart displays the new quote for a fresh review. Order placement from the cart is scheduled for milestone 4.
+Open a book, choose **Add to cart**, then follow **Cart**. Switching markets preserves quantities and lists unavailable items. Only eligible lines contribute to the subtotal. **Review cart** checks current offers again. If prices or availability changed, the cart displays the new quote for a fresh review. In the full-stack store, select a fictional reader and choose **Place demo order**. A successful purchase displays the order number and recorded amounts and clears the purchased cart in the same transaction. If an offer sells out or the price or quantities change, checkout refreshes the cart for correction and another review. An interrupted submission can be retried from the same browser tab with its original attempt key. The static Pages preview ends at cart review.
+
+Browser checkout also sends the cart bearer token and the selected `demoBuyer` (`alex` or `sam`). The API compares the submitted quantities with the locked cart before purchasing. Direct API orders can omit both fields.
 
 To try a fictional purchase locally, generate a key once and reuse it when retrying the same request.
 
@@ -88,7 +90,7 @@ A new order returns 201. An identical retry returns 200 with the same confirmati
 
 ## Test the API
 
-With the virtual environment active and `DATABASE_URL` set, run `python -m unittest -v backend.test_api`. Each test creates and removes its own schema and requires permission to create schemas in the selected database. The suite exercises all four country/language combinations, pagination, stale-price rollback, simultaneous attempts for the final unit, and checkout replay on independent PostgreSQL connections. The backend GitHub Actions workflow runs the same suite with PostgreSQL 17.
+With the virtual environment active and `DATABASE_URL` set, run `python -m unittest -v backend.test_api`. Each test creates and removes its own schema and requires permission to create schemas in the selected database. The suite exercises all four country/language combinations, pagination, stale-price rollback, simultaneous attempts for the final unit, and checkout replay on independent PostgreSQL connections. The backend GitHub Actions workflow runs the API and checkout browser suites with PostgreSQL 17.
 
 ## Verify the homepage
 
@@ -105,4 +107,6 @@ python -m playwright install chromium
 python -m unittest -v backend.test_browser
 ```
 
-The browser suite defaults to the local Flask server on port 8413. Set `STORE_URL` to test the static preview, or `CHROME_BIN` to use an installed Chrome executable.
+Run `python -m unittest -v backend.test_checkout_browser` with `DATABASE_URL` set to reproduce the two-browser last-unit race and retry after a dropped response. These checkout tests start their own threaded server and isolate each case in a temporary database schema.
+
+The catalog and cart browser suite defaults to the local Flask server on port 8413. Set `STORE_URL` to test the static preview, or `CHROME_BIN` to use an installed Chrome executable.

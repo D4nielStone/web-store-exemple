@@ -8,7 +8,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from werkzeug.exceptions import HTTPException
 
-from backend.cart import cart_key, quote, set_quantity
+from backend.cart import cart_key, lock_cart, quote, set_quantity
 from backend.db import DIST
 
 CATALOG = """
@@ -50,7 +50,7 @@ def integer_arg(name, default):
 def checkout_payload(body):
     if not isinstance(body, dict):
         abort(400, "Provide a JSON checkout object.")
-    if body.keys() - {"country", "currency", "language", "items"}:
+    if body.keys() - {"country", "currency", "language", "items", "demoBuyer"}:
         abort(400, "Unknown checkout field.")
     country, currency = body.get("country"), body.get("currency")
     if not isinstance(country, str) or not isinstance(currency, str):
@@ -75,8 +75,13 @@ def checkout_payload(body):
             abort(400, "Each item requires an expected unit price in cents.")
         normalized.append(dict(bookId=book, quantity=quantity, expectedUnitCents=cents))
         seen.add(book)
-    return dict(country=country, currency=currency, language=language(body.get("language", "en")),
-                items=sorted(normalized, key=lambda i: i["bookId"]))
+    payload = dict(country=country, currency=currency, language=language(body.get("language", "en")),
+                   items=sorted(normalized, key=lambda i: i["bookId"]))
+    if "demoBuyer" in body:
+        if body["demoBuyer"] not in ("alex", "sam"):
+            abort(400, "Select a fictional reader.")
+        payload["demoBuyer"] = body["demoBuyer"]
+    return payload
 
 
 def confirmation(conn, order_id):
@@ -165,6 +170,9 @@ def create_app(database_url=None):
         except ValueError:
             abort(400, "Provide a UUID Idempotency-Key header.")
         payload = checkout_payload(request.get_json())
+        cart_id = cart_key() if "Authorization" in request.headers else None
+        if cart_id is not None:
+            payload["cartId"] = str(cart_id)
         with connect() as conn:
             currency = market(conn, payload["country"])
             if currency != payload["currency"]:
@@ -179,6 +187,13 @@ def create_app(database_url=None):
                 if prior["request_payload"] != payload:
                     abort(409, "This checkout key was used for a different order.")
                 return confirmation(conn, prior["id"]), 200
+            if cart_id is not None:
+                lock_cart(conn, cart_id)
+                rows = conn.execute("SELECT book_id, quantity FROM cart_items WHERE cart_id=%s",
+                                    (cart_id,)).fetchall()
+                reviewed = {item["bookId"]: item["quantity"] for item in payload["items"]}
+                if reviewed != {row["book_id"]: row["quantity"] for row in rows}:
+                    abort(409, "Cart contents changed. Review the cart again.")
             # Canonical item order gives overlapping checkouts the same row-lock order.
             for item in payload["items"]:
                 book = item["bookId"]
@@ -194,6 +209,8 @@ def create_app(database_url=None):
                              (item["quantity"], payload["country"], book))
                 conn.execute("INSERT INTO order_items VALUES (%s,%s,%s,%s,%s)",
                              (order_id, book, offer["title"], item["quantity"], offer["cents"]))
+            if cart_id is not None:
+                conn.execute("DELETE FROM cart_items WHERE cart_id=%s", (cart_id,))
             return confirmation(conn, order_id), 201
 
     @app.get("/api/orders/<uuid:order_id>")

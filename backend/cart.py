@@ -32,13 +32,17 @@ def quote(conn, key, country, language, currency):
                 canReview=bool(lines) and all(row["lineCents"] is not None for row in lines))
 
 
+def lock_cart(conn, key):
+    conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (str(key),))
+
+
 def set_quantity(conn, key, book, country, body):
     if not isinstance(body, dict) or body.keys() != {"quantity", "previousQuantity"}:
         abort(400, "Provide quantity and previousQuantity.")
     quantity, previous = body["quantity"], body["previousQuantity"]
     if any(type(n) is not int or not 0 <= n <= 999 for n in (quantity, previous)):
         abort(400, "Quantities must be integers from 0 to 999.")
-    conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (str(key),))
+    lock_cart(conn, key)
     row = conn.execute("SELECT quantity FROM cart_items WHERE cart_id=%s AND book_id=%s",
                        (key, book)).fetchone()
     current = row["quantity"] if row else 0

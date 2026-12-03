@@ -22,6 +22,10 @@
     <h1 id="cart-title">Shopping cart</h1>
     <p id="cart-status" role="status" aria-atomic="true"></p>
     <button id="retry" type="button" hidden></button>
+    <section id="receipt" hidden aria-labelledby="receipt-title">
+        <h2 id="receipt-title" tabindex="-1"></h2>
+        <p id="order-id"></p><ul id="purchased"></ul><strong id="paid"></strong>
+    </section>
     <div class="cart-layout">
         <div id="cart-lines"></div>
         <section id="summary" hidden>
@@ -29,6 +33,12 @@
             <div class="cart-total"><span id="total-label"></span><strong id="total"></strong></div>
             <button class="primary" id="review" type="button"></button>
             <p id="review-note"></p>
+            <div id="checkout" hidden>
+                <label class="sort"><span id="buyer-label"></span>
+                    <select id="buyer"><option value="alex">Alex Reed</option><option value="sam">Sam Vale</option></select>
+                </label>
+                <button type="button" class="primary" id="place-order"></button>
+            </div>
         </section>
     </div>
 </main>

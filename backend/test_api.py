@@ -137,3 +137,25 @@ class StoreTest(unittest.TestCase):
         accepted = next(r.json for r in responses if r.status_code == 200)
         current = self.client.get("/api/cart", headers={"Authorization": "Bearer " + key})
         self.assertEqual(current.json, accepted)
+
+    def test_checkout_rejects_changed_cart_and_preserves_edits_on_replay(self):
+        headers = {"Authorization": "Bearer " + str(uuid4())}
+        order_headers = {**headers, "Idempotency-Key": str(uuid4())}
+        payload = {"country":"US", "currency":"USD", "demoBuyer":"sam",
+                   "items":[{"bookId":"ember", "quantity":1, "expectedUnitCents":499}]}
+        def quantity(previous, new):
+            response = self.client.put("/api/cart/items/ember", headers=headers,
+                                       json={"previousQuantity":previous, "quantity":new})
+            self.assertEqual(response.status_code, 200)
+        quantity(0, 2)
+        self.assertEqual(self.client.post("/api/orders", headers=order_headers, json=payload).status_code, 409)
+        self.assertEqual(self.query("SELECT count(*) FROM orders"), 0)
+        self.assertEqual(self.query("SELECT quantity FROM cart_items"), 2)
+        quantity(2, 1)
+        created = self.client.post("/api/orders", headers=order_headers, json=payload)
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(self.query("SELECT count(*) FROM cart_items"), 0)
+        quantity(0, 3)
+        replay = self.client.post("/api/orders", headers=order_headers, json=payload)
+        self.assertEqual((replay.status_code, replay.json), (200, created.json))
+        self.assertEqual(self.query("SELECT quantity FROM cart_items"), 3)

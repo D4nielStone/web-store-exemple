@@ -1,0 +1,101 @@
+"""Integration tests against a temporary schema in a real PostgreSQL database."""
+import os
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from uuid import uuid4
+
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
+
+from backend.app import create_app
+from backend.db import initialize
+
+
+class StoreTest(unittest.TestCase):
+    def setUp(self):
+        base = os.environ["DATABASE_URL"]
+        schema = sql.Identifier("test_" + uuid4().hex)
+        self.admin = psycopg.connect(base, autocommit=True)
+        self.addCleanup(self.admin.close)
+        self.admin.execute(sql.SQL("CREATE SCHEMA {}").format(schema))
+        self.addCleanup(self.admin.execute, sql.SQL("DROP SCHEMA {} CASCADE").format(schema))
+        self.dsn = make_conninfo(base, options="-c search_path=" + schema.as_string())
+        with psycopg.connect(self.dsn) as conn:
+            initialize(conn)
+        self.app = create_app(self.dsn)
+        self.client = self.app.test_client()
+
+    def query(self, statement):
+        with psycopg.connect(self.dsn) as conn:
+            cursor = conn.execute(statement)
+            return cursor.fetchone()[0] if cursor.description else None
+
+    def buy(self, key, items=None, country="US", currency="USD"):
+        payload = dict(country=country, currency=currency, items=items if items is not None else [
+            dict(bookId="ember", quantity=1, expectedUnitCents=499)])
+        return self.app.test_client().post("/api/orders", json=payload, headers={"Idempotency-Key": str(key)})
+
+    def test_markets_and_translations(self):
+        for country, currency, cents, total in [("BR", "BRL", 1990, 5), ("US", "USD", 499, 6)]:
+            for lang, title in [("en", "A Season of Ember"), ("pt-BR", "Uma Estação de Brasas")]:
+                response = self.client.get(f"/api/books?country={country}&language={lang}").json
+                self.assertEqual((response["currency"], response["total"]), (currency, total))
+                book = self.client.get(f"/api/books/ember?country={country}&language={lang}").json
+                self.assertEqual((book["cents"], book["title"]), (cents, title))
+        self.assertEqual(self.client.get("/api/books/hours?country=BR").status_code, 404)
+        self.query("UPDATE offers SET cents=3500 WHERE country='BR' AND book_id='ember'")
+        self.assertEqual(self.client.get("/api/books/ember?country=BR").json["cents"], 3500)
+        self.assertEqual(self.client.get("/api/books?q=ember&country=BR").json["books"][0]["cents"], 3500)
+        self.assertEqual(self.client.get("/api/books/ember").json["cents"], 499)
+
+    def test_search_and_pagination(self):
+        self.assertEqual(self.client.get("/api/books?q=MOSS&genre=Mystery").json["books"][0]["id"], "fern")
+        self.assertEqual(self.client.get("/api/books?q=not-a-book").json["total"], 0)
+        self.assertEqual(self.client.get("/api/books?pageSize=51").json["pageSize"], 50)
+        self.assertEqual(self.client.get("/api/books?pageSize=1&page=2").json["books"][0]["id"], "fern")
+        for query in ["page=0", "pageSize=x", "sort=foo", "country=XX", "language=xx"]:
+            self.assertEqual(self.client.get("/api/books?" + query).status_code, 400)
+
+    def race(self, keys):
+        barrier = Barrier(2)
+        def submit(key):
+            barrier.wait(timeout=5)
+            return self.buy(key)
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            return list(executor.map(submit, keys))
+
+    def test_last_unit(self):
+        self.query("UPDATE offers SET stock=1 WHERE country='US' AND book_id='ember'")
+        results = self.race([uuid4(), uuid4()])
+        self.assertEqual(sorted(r.status_code for r in results), [201, 409])
+        self.assertEqual(self.query("SELECT count(*) FROM orders"), 1)
+        self.assertEqual(self.query("SELECT stock FROM offers WHERE country='US' AND book_id='ember'"), 0)
+
+    def test_retry_and_confirmation(self):
+        key = uuid4()
+        results = self.race([key, key])
+        self.assertEqual(sorted(r.status_code for r in results), [200, 201])
+        original = results[0].json
+        self.query("UPDATE offers SET cents=900 WHERE country='US' AND book_id='ember'")
+        self.assertEqual(self.buy(key).json, original)
+        self.assertEqual(self.client.get("/api/orders/" + original["id"]).json, original)
+        self.assertEqual((original["totalCents"], original["currency"]), (499, "USD"))
+        self.assertEqual(self.buy(key, country="BR", currency="BRL").status_code, 409)
+        self.assertEqual(self.query("SELECT stock FROM offers WHERE country='US' AND book_id='ember'"), 11)
+        with psycopg.connect(self.dsn) as conn:
+            initialize(conn)
+        self.assertEqual(self.client.get("/api/books/ember").json["stock"], 11)
+
+    def test_stale_prices_rollback_and_input_validation(self):
+        items = [dict(bookId="ember", quantity=2, expectedUnitCents=499),
+                 dict(bookId="fern", quantity=1, expectedUnitCents=1)]
+        self.assertEqual(self.buy(uuid4(), items).status_code, 409)
+        self.assertEqual(self.query("SELECT stock FROM offers WHERE country='US' AND book_id='ember'"), 12)
+        self.assertEqual(self.query("SELECT count(*) FROM orders"), 0)
+        self.assertEqual(self.buy(uuid4(), items[:1] * 2).status_code, 400)
+        self.assertEqual(self.buy(uuid4(), [{**items[0], "quantity": True}]).status_code, 400)
+        self.assertEqual(self.buy(uuid4(), currency="BRL").status_code, 409)
+        self.assertEqual(self.buy(uuid4(), []).status_code, 400)
+        self.assertEqual(self.buy("bad-key").status_code, 400)

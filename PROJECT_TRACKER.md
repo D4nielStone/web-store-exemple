@@ -1,6 +1,6 @@
 # Bookstore project tracker
 
-**Status on December 3, 2026:** In progress · 0 of 6 milestones verified. The storefront homepage runs with a fictional browser-side catalog.
+**Status on December 3, 2026:** In progress · 1 of 6 milestones verified. The local storefront loads its catalog from PostgreSQL through Flask. The Pages preview uses the static US fixture.
 
 ## First priority: language and country selection
 
@@ -21,18 +21,18 @@ The estimates below are initial planning assumptions for one contributor. Remain
 
 | ID | Milestone | Status | Remaining hours | Acceptance checks | Evidence |
 | --- | --- | --- | ---: | --- | --- |
-| 1 | Project foundation | In progress | 10 | From a clean clone, follow the README to start the front end, API, and PostgreSQL. Apply migrations and seed data. See books loaded from the database in the browser. Verify books, orders, order items, and integer-cent prices in the schema. Verify seeded country-specific availability, currency, and prices through the API. | Pending |
-| 2 | Catalog and product pages | In progress | 9 | With the keyboard alone, search by title and by author, filter by genre, change pages, and open a book. An empty result explains the outcome and offers a working filter reset. An API request above the page-size ceiling is capped or rejected. Pass the language and country scenarios above. | Pending |
+| 1 | Project foundation | Verified | 0 | From a clean clone, follow the README to start the front end, API, and PostgreSQL. Apply migrations and seed data. See books loaded from the database in the browser. Verify books, orders, order items, and integer-cent prices in the schema. Verify seeded country-specific availability, currency, and prices through the API. | Clean source copy and fresh PostgreSQL 17 database: applied migrations, ran the five integration tests, and observed a database-only title in a book card rendered by Chrome. |
+| 2 | Catalog and product pages | In progress | 6 | With the keyboard alone, search by title and by author, filter by genre, change pages, and open a book. An empty result explains the outcome and offers a working filter reset. An API request above the page-size ceiling is capped or rejected. Pass the language and country scenarios above. | API market, translation, offer refresh, query, and pagination tests pass. Browser controls and keyboard checks remain. |
 | 3 | Shopping cart | Planned | 6 | Add a book, change its quantity, reload, and remove it. Verify quantities and totals throughout. With a screen reader, hear the change while focus stays on the triggering button. When removal deletes that button, focus moves to a logical remaining control. Switch countries with a populated cart. Explain unavailable items, refresh eligible prices and totals, and require review before checkout. | Pending |
-| 4 | Checkout and inventory | Planned | 9 | Complete checkout with fictional details. Verify the API obtains prices from PostgreSQL and validates quantities. Race two distinct checkouts for the final unit. Exactly one order commits, stock reaches zero, and the other buyer sees an explanation and can adjust the cart. A failed transaction leaves no partial order or stock change. Resolve offers for the checkout country on the server and reject unavailable books or stale prices before purchase. | Pending |
-| 5 | Confirmation and recovery | Planned | 6 | Show a confirmation with items, quantities, recorded prices, and total. Change a catalog price and verify the existing order retains its original price. Drop the response after commit and retry the same attempt. Verify the same order ID and summary, one order, and one stock deduction. After a market switch or offer update, the original confirmation still shows the purchased country, currency, and unit prices. | Pending |
+| 4 | Checkout and inventory | In progress | 3 | Complete checkout with fictional details. Verify the API obtains prices from PostgreSQL and validates quantities. Race two distinct checkouts for the final unit. Exactly one order commits, stock reaches zero, and the other buyer sees an explanation and can adjust the cart. A failed transaction leaves no partial order or stock change. Resolve offers for the checkout country on the server and reject unavailable books or stale prices before purchase. | Concurrent last-unit test yielded one 201 and one 409. Stale-price test rolled back the whole order. Buyer-facing flow remains. |
+| 5 | Confirmation and recovery | In progress | 3 | Show a confirmation with items, quantities, recorded prices, and total. Change a catalog price and verify the existing order retains its original price. Drop the response after commit and retry the same attempt. Verify the same order ID and summary, one order, and one stock deduction. After a market switch or offer update, the original confirmation still shows the purchased country, currency, and unit prices. | Concurrent retries and replay after a price update returned the same snapshot. Browser retry flow remains. |
 | 6 | Publication | In progress | 5 | Complete a mobile purchase on the public HTTPS demo. Confirm GitHub Actions passes on the release commit. From the README, open the store, understand the architecture, run the concurrency tests, and reproduce the documented performance measurements using the stated dataset and workload. | Pending |
 
 ## Time and forecast
 
 Initial remaining effort is **40 person-hours**. At an assumed **4 active hours per workday**, that is **10 workdays after implementation starts**. A calendar release date depends on the actual start date, availability, and time spent waiting for dependencies.
 
-Current remaining estimate: **45 person-hours**, approximately **12 workdays** at the assumed availability.
+Current remaining estimate: **23 person-hours**, approximately **6 workdays** at the assumed availability.
 
 At each handoff, sum the active minutes in the log for actual effort. Re-estimate the unfinished work in each row from what remains to build and verify. Set verified rows to zero hours. Divide total remaining hours by available hours per workday and round up for the revised forecast. Keep blocked milestones open and record what must happen before work can resume.
 
@@ -46,6 +46,7 @@ Use one row per uninterrupted work session. Record local dates and times with a 
 | 1 | Codex | 2026-12-03 16:54 -03:00 | 2026-12-03 16:55 -03:00 | 1 | Captured and inspected Chrome screenshots at 1440 × 1040 and 390 × 844. Checked README milestone statuses and local image paths. Remaining estimate stays at 38 hours. Next: PostgreSQL schema, seed, and catalog API. |
 | 6 | Codex | 2026-12-03 17:02 -03:00 | 2026-12-03 17:03 -03:00 | 1 | [Pages deployment](https://github.com/D4nielStone/web-store-exemple/actions/runs/47191745165) passed for 0dd934f. Verified the deployed HTML, CSS, JavaScript and artwork against the repository. Next: verify the purchase flow after checkout implementation. |
 | 1 | Codex | 2026-12-03 17:11 -03:00 | 2026-12-03 17:11 -03:00 | 1 | Checked all six README statuses and the revised 45-hour estimate against milestone rows. Next: implement and seed country-specific offers in PostgreSQL. |
+| 1 | Codex | 2026-12-03 17:15 -03:00 | 2026-12-03 17:19 -03:00 | 5 | Ran python -m backend.db and python -m unittest -v backend.test_api on PostgreSQL 17. Five tests passed. Chrome rendered a database-only title from /api/books. Next: storefront language and country controls. |
 
 ## Release decision
 

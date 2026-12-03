@@ -1,0 +1,55 @@
+{
+  "books": [
+    {
+      "id": "ember",
+      "title": "A Season of Ember",
+      "author": "Nora Vale",
+      "genre": "Romance",
+      "cents": 499,
+      "description": "Two former friends spend one last summer restoring the flower farm where they grew up."
+    },
+    {
+      "id": "fern",
+      "title": "The Fern Archive",
+      "author": "Iris Moss",
+      "genre": "Mystery",
+      "cents": 699,
+      "description": "A botanist finds a missing person’s letters pressed between the pages of a century-old herbarium."
+    },
+    {
+      "id": "hours",
+      "title": "Small Hours",
+      "author": "Leo Park",
+      "genre": "Nonfiction",
+      "cents": 399,
+      "description": "Essays on the bakers, bus drivers and radio hosts who keep a sleeping city alive."
+    },
+    {
+      "id": "orbit",
+      "title": "Orbit of Dust",
+      "author": "Mira Sol",
+      "genre": "Science fiction",
+      "cents": 599,
+      "description": "At the edge of a failing orbital station, a mechanic hears a transmission in her grandfather’s voice."
+    },
+    {
+      "id": "sunday",
+      "title": "After Sunday",
+      "author": "Ada Lane",
+      "genre": "Fiction",
+      "cents": 499,
+      "description": "Four siblings come home for a Sunday lunch that changes the course of their week."
+    },
+    {
+      "id": "horizon",
+      "title": "The Quiet Horizon",
+      "author": "Elias Wren",
+      "genre": "Fiction",
+      "cents": 799,
+      "description": "A cartographer returns to the coast she left behind, carrying a map that ends at her childhood home."
+    }
+  ],
+  "country": "US",
+  "currency": "USD",
+  "total": 6
+}

@@ -1,2 +1,5 @@
 # Ignore the hosting configuration file for OpenAI in the storefront directory
 storefront/.openai/hosting.json
+
+.venv/
+__pycache__/

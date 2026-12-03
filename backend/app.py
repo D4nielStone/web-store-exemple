@@ -1,0 +1,187 @@
+"""Folio's HTTP API. Each checkout owns one PostgreSQL transaction."""
+import os
+from uuid import UUID, uuid4
+
+import psycopg
+from flask import Flask, abort, request
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from werkzeug.exceptions import HTTPException
+
+from backend.db import DIST
+
+CATALOG = """
+    FROM offers o
+    JOIN books b ON b.id = o.book_id
+    JOIN book_translations t ON t.book_id = b.id AND t.language = %(language)s
+    JOIN markets m ON m.country = o.country
+    WHERE o.country = %(country)s
+"""
+FIELDS = "SELECT b.id, b.author, b.genre, t.title, t.description, o.cents, o.stock, m.currency "
+LANGUAGES = ("en", "pt-BR")
+
+
+def language(value):
+    if value not in LANGUAGES:
+        abort(400, "Unsupported language. Choose en or pt-BR.")
+    return value
+
+
+def market(conn, country):
+    if not isinstance(country, str):
+        abort(400, "A country code is required.")
+    row = conn.execute("SELECT currency FROM markets WHERE country=%s", (country,)).fetchone()
+    if not row:
+        abort(400, "Unsupported country.")
+    return row["currency"]
+
+
+def integer_arg(name, default):
+    try:
+        value = int(request.args.get(name, default))
+    except ValueError:
+        abort(400, f"{name} must be a positive integer.")
+    if not 1 <= value <= 2_147_483_647:
+        abort(400, f"{name} is outside the supported range.")
+    return value
+
+
+def checkout_payload(body):
+    if not isinstance(body, dict):
+        abort(400, "Provide a JSON checkout object.")
+    if body.keys() - {"country", "currency", "language", "items"}:
+        abort(400, "Unknown checkout field.")
+    country, currency = body.get("country"), body.get("currency")
+    if not isinstance(country, str) or not isinstance(currency, str):
+        abort(400, "Provide the selected country and currency.")
+    items = body.get("items")
+    if not isinstance(items, list) or not 1 <= len(items) <= 50:
+        abort(400, "Provide between 1 and 50 line items.")
+    normalized = []
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict):
+            abort(400, "Invalid order item.")
+        if item.keys() - {"bookId", "quantity", "expectedUnitCents"}:
+            abort(400, "Unknown order item field.")
+        book = item.get("bookId")
+        quantity, cents = item.get("quantity"), item.get("expectedUnitCents")
+        if not isinstance(book, str) or not 1 <= len(book) <= 100 or book in seen:
+            abort(400, "Each item must have a distinct book ID.")
+        if type(quantity) is not int or not 1 <= quantity <= 999:
+            abort(400, "Quantity must be an integer between 1 and 999.")
+        if type(cents) is not int or not 0 <= cents <= 2_147_483_647:
+            abort(400, "Each item requires an expected unit price in cents.")
+        normalized.append(dict(bookId=book, quantity=quantity, expectedUnitCents=cents))
+        seen.add(book)
+    return dict(country=country, currency=currency, language=language(body.get("language", "en")),
+                items=sorted(normalized, key=lambda i: i["bookId"]))
+
+
+def confirmation(conn, order_id):
+    order = conn.execute("SELECT id, country, currency FROM orders WHERE id=%s", (order_id,)).fetchone()
+    if not order:
+        abort(404, "Order not found.")
+    items = conn.execute("""
+        SELECT book_id AS "bookId", title, quantity, unit_cents AS "unitCents"
+        FROM order_items WHERE order_id=%s ORDER BY book_id
+    """, (order_id,)).fetchall()
+    return {**order, "items": items, "totalCents": sum(i["quantity"] * i["unitCents"] for i in items)}
+
+
+def create_app(database_url=None):
+    app = Flask(__name__, static_folder=str(DIST), static_url_path="")
+    app.config["MAX_CONTENT_LENGTH"] = 32768
+    dsn = database_url or os.environ["DATABASE_URL"]
+
+    def connect():
+        return psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5)
+
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        return {"error": error.description}, error.code
+
+    @app.errorhandler(psycopg.OperationalError)
+    def unavailable(error):
+        app.logger.exception("PostgreSQL connection failed")
+        return {"error": "Database temporarily unavailable."}, 503
+
+    @app.get("/index.html")
+    @app.get("/")
+    def home():
+        return (DIST / "index.html").read_text().replace('data-catalog="catalog.json"', 'data-catalog="/api/books"')
+
+    @app.get("/api/books")
+    @app.get("/api/books/<book_id>")
+    def books(book_id=None):
+        country = request.args.get("country", "US")
+        params = dict(country=country, language=language(request.args.get("language", "en")))
+        with connect() as conn:
+            currency = market(conn, country)
+            if book_id is not None:
+                row = conn.execute(FIELDS + CATALOG + " AND b.id=%(id)s", {**params, "id": book_id}).fetchone()
+                if not row:
+                    abort(404, "Book unavailable in this country.")
+                return {**row, "country": country}
+            page = integer_arg("page", 1)
+            size = min(integer_arg("pageSize", 20), 50)
+            clause = CATALOG
+            if query := request.args.get("q", "").strip():
+                params["q"] = query
+                clause += " AND (strpos(lower(t.title), lower(%(q)s)) > 0 OR strpos(lower(b.author), lower(%(q)s)) > 0)"
+            if genre := request.args.get("genre"):
+                params["genre"] = genre
+                clause += " AND b.genre=%(genre)s"
+            order = {"featured": "b.display_order", "title": "t.title", "price": "o.cents"}.get(
+                request.args.get("sort", "featured"))
+            if not order:
+                abort(400, "Unknown sort option.")
+            total = conn.execute("SELECT count(*) AS total " + clause, params).fetchone()["total"]
+            rows = conn.execute(FIELDS + clause + f" ORDER BY {order}, b.id LIMIT %(size)s OFFSET %(offset)s",
+                                {**params, "size": size, "offset": (page - 1) * size}).fetchall()
+            return dict(books=rows, total=total, country=country, currency=currency, page=page, pageSize=size)
+
+    @app.post("/api/orders")
+    def checkout():
+        try:
+            key = UUID(request.headers.get("Idempotency-Key", ""))
+        except ValueError:
+            abort(400, "Provide a UUID Idempotency-Key header.")
+        payload = checkout_payload(request.get_json())
+        with connect() as conn:
+            currency = market(conn, payload["country"])
+            if currency != payload["currency"]:
+                abort(409, "Currency changed. Review the selected market.")
+            order_id = uuid4()
+            inserted = conn.execute("""
+                INSERT INTO orders (id, attempt_key, request_payload, country, currency)
+                VALUES (%s,%s,%s,%s,%s) ON CONFLICT (attempt_key) DO NOTHING RETURNING id
+            """, (order_id, key, Jsonb(payload), payload["country"], currency)).fetchone()
+            if not inserted:
+                prior = conn.execute("SELECT id, request_payload FROM orders WHERE attempt_key=%s", (key,)).fetchone()
+                if prior["request_payload"] != payload:
+                    abort(409, "This checkout key was used for a different order.")
+                return confirmation(conn, prior["id"]), 200
+            # Canonical item order gives overlapping checkouts the same row-lock order.
+            for item in payload["items"]:
+                book = item["bookId"]
+                offer = conn.execute(FIELDS + CATALOG + " AND b.id=%(id)s FOR UPDATE OF o",
+                                     {**payload, "id": book}).fetchone()
+                if not offer:
+                    abort(409, f"{book} is unavailable in this country. Remove it from your cart.")
+                if offer["cents"] != item["expectedUnitCents"]:
+                    abort(409, f"The price of {book} changed. Refresh your cart.")
+                if offer["stock"] < item["quantity"]:
+                    abort(409, f"Only {offer['stock']} units of {book} remain. Adjust your cart.")
+                conn.execute("UPDATE offers SET stock=stock-%s WHERE country=%s AND book_id=%s",
+                             (item["quantity"], payload["country"], book))
+                conn.execute("INSERT INTO order_items VALUES (%s,%s,%s,%s,%s)",
+                             (order_id, book, offer["title"], item["quantity"], offer["cents"]))
+            return confirmation(conn, order_id), 201
+
+    @app.get("/api/orders/<uuid:order_id>")
+    def order(order_id):
+        with connect() as conn:
+            return confirmation(conn, order_id)
+
+    return app

@@ -1,6 +1,6 @@
 # Folio bookstore
 
-[![Verified milestones: 0 of 6](https://img.shields.io/badge/verified_milestones-0_of_6-28594a)](PROJECT_TRACKER.md#milestones)
+[![Verified milestones: 1 of 6](https://img.shields.io/badge/verified_milestones-1_of_6-28594a)](PROJECT_TRACKER.md#milestones)
 
 Folio is an English-language ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, and save books to a shelf on their device.
 
@@ -19,32 +19,65 @@ Folio is an English-language ebook storefront for a full-stack portfolio project
 
 ## Roadmap progress
 
-**Next priority: multilingual browsing with country-specific catalogs.** The proposed launch covers English and Brazilian Portuguese for the United States and Brazil. Visitors will be able to browse the Brazilian catalog in English and see its BRL prices, or browse the US catalog in Portuguese and see its USD prices. The selected country determines which books are available and what they cost.
+**Next priority: multilingual browsing with country-specific catalogs.** The catalog API supports English and Brazilian Portuguese for the United States and Brazil. Visitors will be able to browse the Brazilian catalog in English and see its BRL prices, or browse the US catalog in Portuguese and see its USD prices. The selected country determines which books are available and what they cost.
 
 | Milestone | Status | Available today | Remaining work |
 | --- | --- | --- | --- |
-| 1. Project foundation | In progress | Runnable storefront with six fictional ebooks and integer-cent prices | Add the API, PostgreSQL schema, migrations, and reproducible seed with country-specific book offers. |
-| 2. Catalog and product pages | In progress | Title and author search, genre filters, sorting, book details, and empty-result reset | Add language and country controls, synchronize books and prices, add pagination, enforce the API page-size limit, and verify the keyboard browsing flow. |
+| 1. Project foundation | Verified | Flask storefront and API, PostgreSQL migrations, and seeded US/BR offers | Foundation checks passed. |
+| 2. Catalog and product pages | In progress | Title and author search, genre filters, sorting, book details, and empty-result reset | Connect market and language controls, add browser pagination, and verify the keyboard browsing flow. |
 | 3. Shopping cart | Planned | — | Persist cart items and quantities, refresh availability and totals when the country changes, and announce changes to screen readers. |
-| 4. Checkout and inventory | Planned | — | Validate market prices, currency, and quantities on the server and test concurrent purchases of the final unit. |
-| 5. Confirmation and recovery | Planned | — | Record purchase country, currency, and prices and return the original confirmation when a checkout is retried. |
+| 4. Checkout and inventory | In progress | Transactional checkout with stock locks and price checks | Connect the cart and show actionable checkout conflicts. |
+| 5. Confirmation and recovery | In progress | Idempotent order creation and immutable purchase summaries | Connect the confirmation and network-retry flows to the storefront. |
 | 6. Publication | In progress | GitHub Pages storefront preview | Publish the public HTTPS store, verify a mobile purchase, and document CI tests and reproducible performance measurements. |
 
 A milestone is verified when all its acceptance checks pass. The tracker records those checks, the remaining effort estimates, and the session log. [Project tracker](PROJECT_TRACKER.md)
 
-## Run the homepage
+## Run the full stack
 
-From the repository root, start the static server with Python 3:
+Use Python 3.12 and a running PostgreSQL 17 server. From the repository root, create a virtual environment and install the API dependencies.
 
 ```sh
-python3 -m http.server 8412 --bind 127.0.0.1 --directory storefront/dist
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r backend/requirements.txt
 ```
 
-Open [the local storefront](http://127.0.0.1:8412/). Stop the server with Ctrl+C.
+With a local PostgreSQL role allowed to create databases and authenticate through the local socket, create an empty database once. If you already have an empty database, set `DATABASE_URL` to its connection string instead.
 
-## Implementation
+```sh
+createdb folio
+export DATABASE_URL=postgresql:///folio
+python -m backend.db
+python -m flask --app backend.app run --port 8413
+```
 
-The homepage uses HTML, CSS, and JavaScript without a build step. The sample catalog in `storefront/dist/app.js` uses integer-cent prices. The reading shelf uses local storage. PostgreSQL and the catalog API are upcoming foundation work.
+Open [the database-backed storefront](http://127.0.0.1:8413/). Flask serves the storefront and its API from the same origin. The browser requests the US English catalog by default. GitHub Pages serves the static homepage using the bundled US catalog fixture. To run that preview separately, use `python3 -m http.server 8412 --bind 127.0.0.1 --directory storefront/dist`.
+
+## Database and API
+
+Versioned SQL migrations live in `backend/migrations/`. The initializer applies pending migrations and seeds six fictional books once. English and Brazilian Portuguese translations share book IDs. A market offer holds price in integer cents and inventory for a book in one country. Brazil offers five titles in BRL. The US offers six in USD, including the exclusive *Small Hours*. Re-running initialization preserves changed offers, stock, and existing orders.
+
+| Endpoint | Behavior |
+| --- | --- |
+| `GET /api/books` | Filter by `country` (US or BR), `language` (en or pt-BR), `q` (translated title or author), and `genre` (English genre identifier). Sort by `featured`, `title`, or `price`. Pagination starts at `page=1`; `pageSize` defaults to 20 and caps at 50. |
+| `GET /api/books/<bookId>` | Read the selected country’s offer and translated details. Unavailable titles return 404. |
+| `POST /api/orders` | Send a UUID in the `Idempotency-Key` header. Include the reviewed country, currency, and unit prices. The server locks offers and records the order, item snapshots, and stock deductions in one transaction. |
+| `GET /api/orders/<orderId>` | Retrieve a confirmation by its opaque UUID, including the original titles, quantities, unit prices, currency, and total in cents. |
+
+To try a fictional purchase locally, generate a key once and reuse it when retrying the same request.
+
+```sh
+key=$(python -c 'import uuid; print(uuid.uuid4())')
+curl -i http://127.0.0.1:8413/api/orders \
+  -H "Idempotency-Key: $key" -H 'Content-Type: application/json' \
+  -d '{"country":"BR","currency":"BRL","language":"pt-BR","items":[{"bookId":"ember","quantity":1,"expectedUnitCents":1990}]}'
+```
+
+A new order returns 201. An identical retry returns 200 with the same confirmation. Stock conflicts, stale prices, or a key reused for a different order return 409. Review the cart before starting a changed attempt with a fresh key.
+
+## Test the API
+
+With the virtual environment active and `DATABASE_URL` set, run `python -m unittest -v backend.test_api`. Each test creates and removes its own schema and requires permission to create schemas in the selected database. The suite exercises all four country/language combinations, pagination, stale-price rollback, simultaneous attempts for the final unit, and checkout replay on independent PostgreSQL connections. The backend GitHub Actions workflow runs the same suite with PostgreSQL 17.
 
 ## Verify the homepage
 

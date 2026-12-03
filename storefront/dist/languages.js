@@ -1,6 +1,6 @@
 const languages = {
   en: {
-    language:"Language", country:"Country", US:"United States · USD", BR:"Brazil · BRL",
+    privacy:"Privacy", language:"Language", country:"Country", US:"United States · USD", BR:"Brazil · BRL",
     skip:"Skip to books", home:"Folio home", store:"Ebook Store", shelf:"My shelf",
     search:"Search", searchHint:"Search by title or author", results:"Search results",
     genres:"Browse genres", all:"All books", Fiction:"Fiction", Mystery:"Mystery", Romance:"Romance",
@@ -27,7 +27,7 @@ const languages = {
     unavailable:"This book is unavailable in the selected country."
   },
   "pt-BR": {
-    language:"Idioma", country:"País", US:"Estados Unidos · USD", BR:"Brasil · BRL",
+    privacy:"Privacidade", language:"Idioma", country:"País", US:"Estados Unidos · USD", BR:"Brasil · BRL",
     skip:"Pular para os livros", home:"Início da Folio", store:"Loja de livros digitais", shelf:"Minha estante",
     search:"Buscar", searchHint:"Buscar por título ou autor", results:"Resultados da busca",
     genres:"Explorar gêneros", all:"Todos os livros", Fiction:"Ficção", Mystery:"Mistério", Romance:"Romance",

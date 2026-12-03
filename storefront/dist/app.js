@@ -13,6 +13,8 @@ const price = book => formatter.format(book.cents / 100);
 
 function translate(language) {
   copy = languages[language];
+  id("privacy-link").textContent = copy.privacy;
+  id("privacy-link").href = "privacy.html#" + (copy === languages.en ? "en" : "pt");
   document.documentElement.lang = language;
   document.title = "Folio · " + copy.store;
   for (const [key, text] of Object.entries({

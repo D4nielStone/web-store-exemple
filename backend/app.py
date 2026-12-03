@@ -1,15 +1,18 @@
 """Folio's HTTP API. Each checkout owns one PostgreSQL transaction."""
 import os
+from ipaddress import ip_address
 from uuid import UUID, uuid4
 
 import psycopg
 from flask import Flask, abort, request
+from flask_limiter import Limiter
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from werkzeug.exceptions import HTTPException
 
 from backend.cart import cart_key, lock_cart, quote, set_quantity
 from backend.db import DIST
+from backend.privacy import register_requests
 
 CATALOG = """
     FROM offers o
@@ -100,8 +103,27 @@ def create_app(database_url=None):
     app.config["MAX_CONTENT_LENGTH"] = 32768
     dsn = database_url or os.environ["DATABASE_URL"]
 
+    def client_address():
+        peer = request.remote_addr or "unknown"
+        # Only enable in the dedicated Render service with trusted private peers.
+        if os.environ.get("FOLIO_RENDER_EDGE") == "1":
+            try:
+                return str(ip_address(request.headers.get("CF-Connecting-IP", "")))
+            except ValueError:
+                pass
+        return peer
+
+    limiter = Limiter(client_address, app=app, storage_uri="memory://", headers_enabled=True,
+                      default_limits=["120 per minute"])
+
+    @limiter.request_filter
+    def skip_static():
+        return not request.path.startswith("/api/")
+
     def connect():
         return psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5)
+
+    register_requests(app, limiter, connect)
 
     @app.errorhandler(HTTPException)
     def http_error(error):
@@ -147,6 +169,10 @@ def create_app(database_url=None):
                                 {**params, "size": size, "offset": (page - 1) * size}).fetchall()
             return dict(books=rows, total=total, country=country, currency=currency, page=page, pageSize=size)
 
+    @app.get("/privacy.html")
+    def privacy_page():
+        return (DIST / "privacy.html").read_text().replace('data-mode="preview"', 'data-mode="api"')
+
     @app.get("/cart.html")
     def cart_page():
         return (DIST / "cart.html").read_text().replace('data-catalog="catalog.json"', 'data-catalog="/api/books"')
@@ -164,6 +190,7 @@ def create_app(database_url=None):
             return quote(conn, key, country, lang, currency), 200, {"Cache-Control": "private, no-store"}
 
     @app.post("/api/orders")
+    @limiter.limit("8 per minute")
     def checkout():
         try:
             key = UUID(request.headers.get("Idempotency-Key", ""))
@@ -212,6 +239,31 @@ def create_app(database_url=None):
             if cart_id is not None:
                 conn.execute("DELETE FROM cart_items WHERE cart_id=%s", (cart_id,))
             return confirmation(conn, order_id), 201
+
+    @app.get("/api/cart/data")
+    @limiter.limit("4 per minute")
+    def export_cart_data():
+        key = cart_key()
+        with connect() as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            lines = conn.execute("SELECT book_id, quantity FROM cart_items WHERE cart_id=%s", (key,)).fetchall()
+            orders = conn.execute("""
+                SELECT id, created_at, request_payload->>'demoBuyer' AS reader FROM orders
+                WHERE request_payload->>'cartId'=%s ORDER BY created_at DESC
+            """, (str(key),)).fetchall()
+            for order in orders:
+                order.update(confirmation(conn, order["id"]))
+        return {"cart": lines, "orders": orders}, 200, {"Cache-Control": "private, no-store"}
+
+    @app.delete("/api/cart/data")
+    @limiter.limit("4 per minute")
+    def erase_cart_data():
+        key = cart_key()
+        with connect() as conn:
+            lock_cart(conn, key)
+            conn.execute("DELETE FROM cart_items WHERE cart_id=%s", (key,))
+            conn.execute("DELETE FROM orders WHERE request_payload->>'cartId'=%s", (str(key),))
+        return "", 204
 
     @app.get("/api/cart/orders")
     def receipt_history():

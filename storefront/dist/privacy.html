@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-mode="preview">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Folio · Privacy / Privacidade</title><link rel="stylesheet" href="style.css"><script defer src="privacy.js"></script></head>
+<body><main class="wrap privacy"><a href="./">Folio</a>
+<nav aria-label="Language / Idioma"><a href="#en" lang="en">English</a> · <a href="#pt" lang="pt-BR">Português</a></nav>
+<section id="en"><h1>Privacy</h1>
+<p>Folio is a fictional bookstore maintained by the owner of the <a href="https://github.com/D4nielStone/web-store-exemple">Folio repository</a>. Checkout offers fictional readers and takes no payment.</p>
+<p>Your browser stores the language, country, shelf, and an anonymous cart key until you clear them. The Pages preview stores quantities on your device. Full-stack checkout keeps a pending retry key in the tab until the attempt completes or the session ends.</p>
+<p>The full-stack service stores cart quantities, fictional order details and retry identifiers to provide the features you request. Its production cleanup removes cart lines after 30 days without a quantity change and orders after 30 days, at the next hourly sweep while running. A receipt link grants access to that receipt. Keep it and your cart key private.</p>
+<p>Open Cart and Order history to inspect your records. Change preferences, shelf and cart quantities in the store. Use the controls below to download your demo data or delete this browser’s Folio records. Deletion also removes receipts associated with the cart key. Close other Folio tabs before deleting.</p>
+<p>GitHub logs visitor IP addresses for Pages security. The full-stack limiter temporarily uses the client address to protect the service. Hosting providers process infrastructure logs under their own policies. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</p></section>
+<section id="pt" lang="pt-BR"><h1>Privacidade</h1>
+<p>A Folio é uma livraria fictícia mantida pelo responsável pelo <a href="https://github.com/D4nielStone/web-store-exemple">repositório Folio</a>. A compra usa leitores fictícios e não envolve pagamento.</p>
+<p>O navegador guarda idioma, país, estante e uma chave anônima do carrinho até você apagá-los. A prévia no Pages guarda as quantidades no dispositivo. Na loja com servidor, a aba mantém a chave de uma tentativa pendente até a conclusão ou o fim da sessão.</p>
+<p>O servidor guarda quantidades, pedidos fictícios e identificadores de tentativa para oferecer os recursos solicitados. Na configuração de produção, uma rotina horária remove itens após 30 dias sem alteração de quantidade e pedidos após 30 dias, na próxima execução com o serviço ativo. Quem tem o link de um comprovante pode consultá-lo. Mantenha esse link e a chave do carrinho em sigilo.</p>
+<p>Consulte seus registros no carrinho e no histórico. Altere preferências, estante e quantidades na loja. Os controles abaixo permitem baixar os dados de demonstração ou excluir os registros da Folio deste navegador, incluindo comprovantes vinculados à chave do carrinho. Feche as outras abas da Folio antes de excluir.</p>
+<p>O GitHub registra endereços IP para proteger o Pages. O limitador do servidor usa temporariamente o endereço do cliente para proteger o serviço. Os provedores tratam os registros de infraestrutura conforme suas políticas. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">Política de privacidade do GitHub</a>.</p></section>
+<button id="download">Download / Baixar dados</button> <button id="erase">Delete / Excluir dados</button><p id="result" role="status"></p><section id="rights"><h2>Private rights request / Solicitação privada</h2>
+<p>Use this form to contact the maintainer privately. Describe your request without names, identity documents or cart keys. Keep the private reference to read the reply here. The server keeps messages and replies for 30 days.</p>
+<p lang="pt-BR">Fale em particular com o responsável. Descreva o pedido sem nomes, documentos ou chaves de carrinho. Guarde a referência privada para consultar a resposta aqui. O servidor mantém mensagens e respostas por 30 dias.</p>
+<p id="preview-note">This form requires the full-stack store. / Este formulário requer a loja com servidor.</p>
+<div id="private-forms" hidden><form id="rights-form">
+<label>Topic / Assunto <select name="topic"><option value="access">Access / Acesso</option><option value="correction">Correction / Correção</option><option value="deletion">Deletion / Exclusão</option><option value="objection">Objection / Oposição</option><option value="other">Other / Outro</option></select></label>
+<label>Message / Mensagem <textarea required maxlength="1000" name="message" rows="4"></textarea></label>
+<button>Send privately / Enviar em particular</button></form>
+<p id="reference" role="status"></p>
+<form id="reply-form"><label>Private reference / Referência privada <input name="reference" required maxlength="36" autocomplete="off"></label>
+<button>Read reply / Consultar resposta</button></form><p id="reply" role="status"></p></div></section></main></body></html>

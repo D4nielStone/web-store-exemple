@@ -532,3 +532,12 @@ dialog .primary {
 #orders-link, #cart-return { display: inline-block; margin: 0 1rem 1rem 0; color: #214f43; }
 #history-list { padding-inline-start: 1.4rem; }
 #history-list li { margin-block: .6rem; overflow-wrap: anywhere; }
+
+.privacy { max-width: 760px; padding-block: 28px; }
+.privacy p { line-height: 1.6; }
+.privacy button { padding: 8px 12px; }
+.privacy form { display:grid; gap:.75rem; margin:1rem 0; }
+.privacy form label { display:grid; gap:.3rem; }
+.privacy form input, .privacy form textarea, .privacy form select { border:1px solid #87978b; padding:.6rem; background:white; font:inherit; }
+.privacy form button { justify-self:start; }
+#reference { overflow-wrap:anywhere; }

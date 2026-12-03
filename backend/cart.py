@@ -59,6 +59,6 @@ def set_quantity(conn, key, book, country, body):
         if not row and conn.execute("SELECT count(*) AS n FROM cart_items WHERE cart_id=%s",
                                     (key,)).fetchone()["n"] >= 50:
             abort(409, "The cart can hold up to 50 distinct books.")
-    conn.execute("""INSERT INTO cart_items VALUES (%s,%s,%s)
-                    ON CONFLICT (cart_id,book_id) DO UPDATE SET quantity=excluded.quantity""",
+    conn.execute("""INSERT INTO cart_items (cart_id, book_id, quantity) VALUES (%s,%s,%s)
+                    ON CONFLICT (cart_id,book_id) DO UPDATE SET quantity=excluded.quantity, updated_at=now()""",
                  (key, book, quantity))

@@ -175,3 +175,74 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/cart/orders?page=2", headers=headers).json["orders"], [])
         self.assertEqual(self.client.get("/api/cart/orders", headers={"Authorization":"Bearer "+str(uuid4())}).json["orders"], [])
         self.assertEqual(self.client.get("/api/cart/orders").status_code, 401)
+
+    def test_read_limits_and_checkout_limits_are_isolated(self):
+        for _ in range(8):
+            self.assertEqual(self.buy("invalid").status_code, 400)
+        limited = self.buy("invalid")
+        self.assertEqual(limited.status_code, 429)
+        self.assertIn("Retry-After", limited.headers)
+        payload = dict(country="US", currency="USD", items=[
+            dict(bookId="ember", quantity=1, expectedUnitCents=499)])
+        response = self.client.post("/api/orders", json=payload,
+                                    environ_overrides={"REMOTE_ADDR": "192.0.2.2"},
+                                    headers={"Idempotency-Key": str(uuid4())})
+        self.assertEqual(response.status_code, 201)
+        for _ in range(120):
+            self.assertEqual(self.client.get("/api/books/ember").status_code, 200)
+        self.assertEqual(self.client.get("/api/books/ember").status_code, 429)
+
+    def test_search_punctuation_is_literal(self):
+        for value in ["Reader's choice", "%", "_", "Moss;"]:
+            response = self.client.get("/api/books", query_string={"q":value})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json["total"], 0)
+        self.assertEqual(self.client.get("/api/books").json["total"], 6)
+
+    def test_rights_deletion_and_retention(self):
+        from backend.retention import expire
+        def shopper():
+            key = {"Authorization":"Bearer " + str(uuid4())}
+            item = {"previousQuantity":0, "quantity":1}
+            self.client.put("/api/cart/items/ember", headers=key, json=item)
+            order = self.client.post("/api/orders", headers={**key,"Idempotency-Key":str(uuid4())},
+                                     json={"country":"US","currency":"USD","items":[
+                                         {"bookId":"ember","quantity":1,"expectedUnitCents":499}]})
+            self.assertEqual(order.status_code, 201)
+            self.client.put("/api/cart/items/fern", headers=key, json=item)
+            return key, order.json["id"]
+        first, a = shopper()
+        second, b = shopper()
+        self.assertEqual(self.client.delete("/api/cart/data").status_code,401)
+        self.assertEqual(self.client.delete("/api/cart/data",headers=first).status_code,204)
+        self.assertEqual(self.client.get("/api/orders/"+a).status_code,404)
+        self.assertEqual(self.client.get("/api/orders/"+b).status_code,200)
+        self.assertEqual(self.client.get("/api/cart",headers=first).json["items"],[])
+        with psycopg.connect(self.dsn) as conn:
+            expire(conn)
+            self.assertEqual(conn.execute("SELECT count(*) FROM orders").fetchone()[0],1)
+            conn.execute("UPDATE orders SET created_at=now()-interval '31 days' WHERE id=%s",(b,))
+            conn.execute("UPDATE cart_items SET updated_at=now()-interval '31 days'")
+            expire(conn)
+            for statement in ("SELECT count(*) FROM orders","SELECT count(*) FROM order_items",
+                              "SELECT count(*) FROM cart_items"):
+                self.assertEqual(conn.execute(statement).fetchone()[0],0)
+
+    def test_private_rights_request_and_reply(self):
+        from backend.privacy import digest
+        from backend.retention import expire
+        created = self.client.post("/api/privacy/requests", json={"topic":"access","message":"Fictional request"})
+        self.assertEqual(created.status_code,201)
+        ref = created.json["reference"]
+        headers = {"Authorization":"Bearer "+ref}
+        url = "/api/privacy/requests/reply"
+        self.assertIsNone(self.client.get(url,headers=headers).json["reply"])
+        self.assertEqual(self.client.get(url).status_code,401)
+        self.assertEqual(self.client.get(url,headers={"Authorization":"Bearer "+str(uuid4())}).status_code,404)
+        with psycopg.connect(self.dsn) as conn:
+            conn.execute("UPDATE privacy_requests SET reply=%s WHERE reference_hash=%s",("Fictional response",digest(ref)))
+        self.assertEqual(self.client.get(url,headers=headers).json["reply"],"Fictional response")
+        with psycopg.connect(self.dsn) as conn:
+            conn.execute("UPDATE privacy_requests SET created_at=now()-interval '31 days'")
+            expire(conn)
+        self.assertEqual(self.client.get(url,headers=headers).status_code,404)

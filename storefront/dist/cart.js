@@ -10,6 +10,8 @@ const money = cents => formatter.format(cents / 100);
 function localize() {
   const lang = id("language").value;
   copy = languages[lang];
+  id("privacy-link").textContent = copy.privacy;
+  id("privacy-link").href = "privacy.html#" + (copy === languages.en ? "en" : "pt");
   document.documentElement.lang = lang;
   document.title = "Folio · " + copy.cartTitle;
   for (const [key,text] of Object.entries({"cart-title":copy.cartTitle, "language-label":copy.language,

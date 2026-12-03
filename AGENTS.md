@@ -19,3 +19,5 @@ This guide applies to AI agents working anywhere in this repository. Build a ful
 ## Handing off work
 
 Run the checks for the changed behavior. Record the command or manual procedure, result, and relevant commit, CI run, or report in the tracker. Record elapsed active minutes, update the remaining effort estimate, and leave the next action or blocker. Close a milestone only when every acceptance check in its row passes. Mark the project ready only after all six rows pass on the release candidate.
+
+Update README.md in the same change whenever the roadmap status, available features, setup commands, verification steps, or preview URL changes. Use PROJECT_TRACKER.md as the source for the progress table and milestone badge. Refresh the affected desktop or mobile screenshot in `docs/screenshots/` when a visible change makes the current image inaccurate. Verify that the README links and images resolve before handoff.

@@ -8,6 +8,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from werkzeug.exceptions import HTTPException
 
+from backend.cart import cart_key, quote, set_quantity
 from backend.db import DIST
 
 CATALOG = """
@@ -140,6 +141,22 @@ def create_app(database_url=None):
             rows = conn.execute(FIELDS + clause + f" ORDER BY {order}, b.id LIMIT %(size)s OFFSET %(offset)s",
                                 {**params, "size": size, "offset": (page - 1) * size}).fetchall()
             return dict(books=rows, total=total, country=country, currency=currency, page=page, pageSize=size)
+
+    @app.get("/cart.html")
+    def cart_page():
+        return (DIST / "cart.html").read_text().replace('data-catalog="catalog.json"', 'data-catalog="/api/books"')
+
+    @app.get("/api/cart")
+    @app.put("/api/cart/items/<book_id>")
+    def cart(book_id=None):
+        key = cart_key()
+        country = request.args.get("country", "US")
+        lang = language(request.args.get("language", "en"))
+        with connect() as conn:
+            currency = market(conn, country)
+            if book_id is not None:
+                set_quantity(conn, key, book_id, country, request.get_json())
+            return quote(conn, key, country, lang, currency), 200, {"Cache-Control": "private, no-store"}
 
     @app.post("/api/orders")
     def checkout():

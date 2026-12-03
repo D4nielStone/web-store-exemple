@@ -1,22 +1,5 @@
-const id = key => document.getElementById(key);
-const find = selector => document.querySelector(selector);
 const pageSize = 4;
 const dialog = id("details");
-
-function stored(key, fallback) {
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
-  catch { return fallback; }
-}
-function persist(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); }
-  catch { /* Selections remain available during this visit. */ }
-}
-function element(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
 
 const preferences = stored("folio-preferences", {});
 id("language").value = preferences.language === "pt-BR" ? "pt-BR" : "en";
@@ -28,36 +11,6 @@ let request, featured;
 const cover = book => "art/" + encodeURIComponent(book.id) + ".webp";
 const price = book => formatter.format(book.cents / 100);
 
-async function readJSON(url, signal) {
-  const response = await fetch(url, {signal, cache:"no-cache"});
-  if (!response.ok) throw new Error("Catalog request failed");
-  return response.json();
-}
-async function loadCatalog(country, language, signal) {
-  const source = document.documentElement.dataset.catalog;
-  if (source === "catalog.json") {
-    const [catalog, regional] = await Promise.all([readJSON(source, signal), readJSON("market_seed.json", signal)]);
-    const available = [];
-    for (const book of catalog.books) {
-      const [title, description, brPrice] = regional[book.id];
-      if (country === "BR" && brPrice === null) continue;
-      available.push({...book, ...(language === "pt-BR" && {title, description}),
-        cents: country === "BR" ? brPrice : book.cents});
-    }
-    return {books:available, currency:country === "BR" ? "BRL" : "USD"};
-  }
-  const url = new URL(source, location.href);
-  url.search = new URLSearchParams({country, language, pageSize:50});
-  const available = [];
-  for (let n = 1; ; n++) {
-    url.searchParams.set("page", n);
-    const result = await readJSON(url, signal);
-    available.push(...result.books);
-    if (!result.books.length || available.length >= result.total)
-      return {books:available, currency:result.currency};
-  }
-}
-
 function translate(language) {
   copy = languages[language];
   document.documentElement.lang = language;
@@ -65,7 +18,7 @@ function translate(language) {
   for (const [key, text] of Object.entries({
     "language-label":copy.language, "country-label":copy.country, "shelf-label":copy.shelf,
     "pick":copy.pick, "feature":copy.explore, "collection-label":copy.collection, "sort-label":copy.sort,
-    "prev":copy.previous, "next":copy.next
+    "cart-link":copy.cart, "prev":copy.previous, "next":copy.next
   })) id(key).textContent = text;
   for (const select of [id("sort"), id("country")])
     for (const option of select.options) option.textContent = copy[option.value];
@@ -200,8 +153,29 @@ function syncDetail() {
       status.textContent = saved.has(book.id) ? copy.saved : copy.removed;
       id("count").textContent = saved.size;
     };
+    const add = element("button", copy.addCart, "primary");
+    add.id = "add-cart";
+    add.setAttribute("aria-disabled", String(book.stock === 0));
+    add.onclick = async () => {
+      if (add.getAttribute("aria-disabled") === "true") return;
+      add.setAttribute("aria-disabled","true");
+      try {
+        const country = id("country").value, lang = id("language").value;
+        const cart = await cartRequest(country, lang);
+        const previous = cart.items.find(line => line.id === book.id)?.quantity ?? 0;
+        const updated = await cartRequest(country, lang, {id:book.id, previous, quantity:previous + 1});
+        status.textContent = copy.added(book.title, updated.items.find(line => line.id === book.id).quantity);
+      } catch (error) {
+        status.textContent = error.message === "conflict" ? copy.cartConflict : copy.cartError;
+      } finally {
+        add.setAttribute("aria-disabled", String(book.stock === 0));
+      }
+    };
+    const view = element("a", copy.cart);
+    view.href = "cart.html";
+    status.className = "detail-status";
     body.append(img, element("small",(copy[book.genre] ?? book.genre) + " · " + copy.ebook), title,
-      element("p",copy.by + " " + book.author), element("p",book.description), element("strong",price(book)), save, status);
+      element("p",copy.by + " " + book.author), element("p",book.description), element("strong",price(book)), add, save, view, status);
   } else body.append(title);
   if (!dialog.open) dialog.showModal();
 }

@@ -11,6 +11,14 @@ const languages = {
     save:"Save to my shelf", remove:"Remove from shelf", saved:"Book saved.", removed:"Book removed.",
     ebook:"Ebook", by:"By", emptyShelf:"No saved books match this selection.", empty:"No books match your search and genre selection.",
     reset:"Browse all books", loading:"Loading books…", error:"The catalog could not load.", retry:"Try again",
+    cart:"Cart", cartTitle:"Shopping cart", addCart:"Add to cart", added:(t,n)=>`${t} added. Quantity in cart: ${n}.`,
+    cartError:"Could not update the cart. Try again.", cartConflict:"Prices, stock, or quantities changed. Review your cart.",
+    emptyCart:"Your cart is empty.", summary:"Order summary", subtotal:"Eligible subtotal", review:"Review cart",
+    reviewed:"Cart reviewed", reviewNote:"Review the quantities and current prices before checkout.",
+    adjust:"Remove unavailable books or reduce their quantities before review.", each:"each", quantity:"Quantity",
+    less:"Decrease quantity", more:"Increase quantity", removeLine:"Remove", insufficient:n=>`Only ${n} available. Reduce the quantity.`,
+    changed:(t,n,total)=>`${t}. Quantity ${n}. Subtotal ${total}.`, deleted:(t,total)=>`${t} removed. Subtotal ${total}.`,
+    marketNote:"Market updated. Review the new prices and availability.", confirmed:"You reviewed the current quantities and prices.",
     unavailable:"This book is unavailable in the selected country."
   },
   "pt-BR": {
@@ -25,6 +33,14 @@ const languages = {
     save:"Salvar na minha estante", remove:"Remover da estante", saved:"Livro salvo.", removed:"Livro removido.",
     ebook:"Livro digital", by:"Por", emptyShelf:"Nenhum livro salvo corresponde a esta seleção.", empty:"Nenhum livro corresponde à sua busca e ao gênero selecionado.",
     reset:"Ver todos os livros", loading:"Carregando livros…", error:"Não foi possível carregar o catálogo.", retry:"Tentar novamente",
+    cart:"Carrinho", cartTitle:"Carrinho de compras", addCart:"Adicionar ao carrinho", added:(t,n)=>`${t} adicionado. Quantidade no carrinho: ${n}.`,
+    cartError:"Não foi possível atualizar o carrinho. Tente novamente.", cartConflict:"Os preços, o estoque ou as quantidades mudaram. Confira seu carrinho.",
+    emptyCart:"Seu carrinho está vazio.", summary:"Resumo do pedido", subtotal:"Subtotal disponível", review:"Revisar carrinho",
+    reviewed:"Carrinho revisado", reviewNote:"Confira as quantidades e os preços atuais antes de finalizar a compra.",
+    adjust:"Remova os livros indisponíveis ou reduza as quantidades antes da revisão.", each:"por unidade", quantity:"Quantidade",
+    less:"Diminuir quantidade", more:"Aumentar quantidade", removeLine:"Remover", insufficient:n=>`Apenas ${n} disponíveis. Reduza a quantidade.`,
+    changed:(t,n,total)=>`${t}. Quantidade ${n}. Subtotal ${total}.`, deleted:(t,total)=>`${t} removido. Subtotal ${total}.`,
+    marketNote:"País atualizado. Confira os novos preços e a disponibilidade.", confirmed:"Você revisou as quantidades e os preços atuais.",
     unavailable:"Este livro não está disponível no país selecionado."
   }
 };

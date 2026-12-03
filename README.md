@@ -1,8 +1,8 @@
 # Folio bookstore
 
-[![Verified milestones: 2 of 6](https://img.shields.io/badge/verified_milestones-2_of_6-28594a)](PROJECT_TRACKER.md#milestones)
+[![Verified milestones: 3 of 6](https://img.shields.io/badge/verified_milestones-3_of_6-28594a)](PROJECT_TRACKER.md#milestones)
 
-Folio is a multilingual ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, and save books to a shelf on their device.
+Folio is a multilingual ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, save books to a shelf, and manage a shopping cart with market-specific prices.
 
 [![Preview on GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Preview_storefront-28594a?logo=github)](https://d4nielstone.github.io/web-store-exemple/)
 
@@ -17,18 +17,23 @@ Folio is a multilingual ebook storefront for a full-stack portfolio project. The
   <p><img src="docs/screenshots/mobile.png" width="390" alt="Mobile homepage with the search field below the Folio logo and the first two books side by side."></p>
 </details>
 
+<details>
+  <summary>View the shopping cart</summary>
+  <p><img src="docs/screenshots/cart.png" alt="Shopping cart with quantity controls for two books and a USD subtotal in the order summary."></p>
+</details>
+
 ## Roadmap progress
 
-**Catalog and product pages are verified.** The storefront supports English and Brazilian Portuguese for the United States and Brazil. Visitors can browse the Brazilian catalog in English and see its BRL prices, or browse the US catalog in Portuguese and see its USD prices. The selected country determines which books are available and what they cost.
+**Catalog, product pages, and cart are verified.** The storefront supports English and Brazilian Portuguese for the United States and Brazil. Visitors can browse the Brazilian catalog in English and see its BRL prices, or browse the US catalog in Portuguese and see its USD prices. The selected country determines which books are available and what they cost.
 
 | Milestone | Status | Available today | Remaining work |
 | --- | --- | --- | --- |
 | 1. Project foundation | Verified | Flask storefront and API, PostgreSQL migrations, and seeded US/BR offers | Foundation checks passed. |
 | 2. Catalog and product pages | Verified | Independent language and country controls, market pricing, search, genre filters, sorting, four books per page, and linkable book details | Catalog acceptance checks passed. |
-| 3. Shopping cart | Planned | — | Persist cart items and quantities, refresh availability and totals when the country changes, and announce changes to screen readers. |
+| 3. Shopping cart | Verified | Persistent cart, market-specific subtotals, explicit price review, keyboard controls, and screen reader announcements | Cart acceptance checks passed. |
 | 4. Checkout and inventory | In progress | Transactional checkout with stock locks and price checks | Connect the cart and show actionable checkout conflicts. |
 | 5. Confirmation and recovery | In progress | Idempotent order creation and immutable purchase summaries | Connect the confirmation and network-retry flows to the storefront. |
-| 6. Publication | In progress | GitHub Pages storefront preview | Publish the public HTTPS store, verify a mobile purchase, and document CI tests and reproducible performance measurements. |
+| 6. Publication | In progress | GitHub Pages storefront preview | Publish the public HTTPS store, verify a mobile purchase, and document CI tests and reproducible performance measurements. Complete the [high-priority security and local privacy tasks](PROJECT_TRACKER.md#high-priority-release-tasks), including SQL injection, DDoS and bot defenses and an LGPD applicability review. |
 
 A milestone is verified when all its acceptance checks pass. The tracker records those checks, the remaining effort estimates, and the session log. [Project tracker](PROJECT_TRACKER.md)
 
@@ -61,8 +66,14 @@ Versioned SQL migrations live in `backend/migrations/`. The initializer applies 
 | --- | --- |
 | `GET /api/books` | Filter by `country` (US or BR), `language` (en or pt-BR), `q` (translated title or author), and `genre` (English genre identifier). Sort by `featured`, `title`, or `price`. Pagination starts at `page=1`; `pageSize` defaults to 20 and caps at 50. |
 | `GET /api/books/<bookId>` | Read the selected country’s offer and translated details. Unavailable titles return 404. |
+| `GET /api/cart` | Quote the anonymous cart for `country` and `language`. Returns current offers, quantities, line totals, eligible subtotal and review eligibility. |
+| `PUT /api/cart/items/<bookId>` | Set a quantity with `{"previousQuantity": 0, "quantity": 1}`. Zero removes a line. A stale edit or an increase beyond available stock returns 409. |
 | `POST /api/orders` | Send a UUID in the `Idempotency-Key` header. Include the reviewed country, currency, and unit prices. The server locks offers and records the order, item snapshots, and stock deductions in one transaction. |
 | `GET /api/orders/<orderId>` | Retrieve a confirmation by its opaque UUID, including the original titles, quantities, unit prices, currency, and total in cents. |
+
+Cart endpoints use an anonymous UUID sent in the `Authorization: Bearer <uuid>` header. The browser keeps this key locally. PostgreSQL stores the book IDs and quantities. Cart changes leave inventory available to other buyers until checkout. The static Pages preview keeps a separate cart in browser storage.
+
+Open a book, choose **Add to cart**, then follow **Cart**. Switching markets preserves quantities and lists unavailable items. Only eligible lines contribute to the subtotal. **Review cart** checks current offers again. If prices or availability changed, the cart displays the new quote for a fresh review. Order placement from the cart is scheduled for milestone 4.
 
 To try a fictional purchase locally, generate a key once and reuse it when retrying the same request.
 

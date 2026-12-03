@@ -99,3 +99,41 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(self.buy(uuid4(), currency="BRL").status_code, 409)
         self.assertEqual(self.buy(uuid4(), []).status_code, 400)
         self.assertEqual(self.buy("bad-key").status_code, 400)
+
+    def test_cart_market_repricing_and_isolation(self):
+        headers = {"Authorization": "Bearer " + str(uuid4())}
+        def change(book, old, new, country="US"):
+            return self.client.put("/api/cart/items/" + book + "?country=" + country,
+                                   json=dict(previousQuantity=old, quantity=new), headers=headers)
+        self.assertEqual(change("ember", 0, 2).json["totalCents"], 998)
+        self.assertEqual(change("hours", 0, 1).json["totalCents"], 1397)
+        self.assertEqual(change("ember", 0, 3).status_code, 409)
+        self.assertEqual(change("fern", 0, 13).status_code, 409)
+        self.assertEqual(change("ember", 2, True).status_code, 400)
+        result = self.client.get("/api/cart?country=BR&language=pt-BR", headers=headers).json
+        self.assertEqual((result["currency"], result["totalCents"], result["canReview"]), ("BRL",3980,False))
+        self.assertEqual(result["items"][0]["title"], "Uma Estação de Brasas")
+        self.assertIsNone(result["items"][1]["lineCents"])
+        self.assertTrue(change("hours", 1, 0, "BR").json["canReview"])
+        self.query("UPDATE offers SET cents=3300,stock=1 WHERE country='BR' AND book_id='ember'")
+        self.assertFalse(self.client.get("/api/cart?country=BR", headers=headers).json["canReview"])
+        self.assertEqual(change("ember", 2, 1, "BR").json["totalCents"], 3300)
+        self.assertEqual(self.query("SELECT stock FROM offers WHERE country='US' AND book_id='ember'"),12)
+        self.assertEqual(self.client.get("/api/cart").status_code,401)
+        self.assertEqual(self.client.get("/api/cart",headers={"Authorization":"Bearer "+str(uuid4())}).json["items"],[])
+        self.assertEqual(change("ember", 1, 0).json["items"],[])
+
+    def test_concurrent_cart_edits(self):
+        key = str(uuid4())
+        barrier = Barrier(2)
+        def update(quantity):
+            barrier.wait(timeout=5)
+            return self.app.test_client().put(
+                "/api/cart/items/ember", headers={"Authorization": "Bearer " + key},
+                json={"previousQuantity": 0, "quantity": quantity})
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            responses = list(executor.map(update, [1, 2]))
+        self.assertEqual(sorted(r.status_code for r in responses), [200, 409])
+        accepted = next(r.json for r in responses if r.status_code == 200)
+        current = self.client.get("/api/cart", headers={"Authorization": "Bearer " + key})
+        self.assertEqual(current.json, accepted)

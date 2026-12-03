@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-catalog="catalog.json">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Folio · Cart</title><link rel="stylesheet" href="style.css">
+    <script defer src="languages.js"></script><script defer src="store.js"></script><script defer src="cart.js"></script>
+</head>
+<body>
+<header>
+    <div class="top wrap"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>folio<span class="dot">.</span></a>
+    <a id="back" class="cart-link" href="./">Browse the bookstore</a></div>
+    <div class="preferences wrap">
+                <label class="sort"><span id="language-label">Language</span>
+                    <select id="language"><option value="en" lang="en">English</option><option value="pt-BR" lang="pt-BR">Português (Brasil)</option></select>
+                </label>
+                <label class="sort"><span id="country-label">Country</span>
+                    <select id="country"><option value="US">United States · USD</option><option value="BR">Brazil · BRL</option></select>
+                </label>
+            </div>
+</header>
+<main class="wrap cart-page">
+    <h1 id="cart-title">Shopping cart</h1>
+    <p id="cart-status" role="status" aria-atomic="true"></p>
+    <button id="retry" type="button" hidden></button>
+    <div class="cart-layout">
+        <div id="cart-lines"></div>
+        <section id="summary" hidden>
+            <h2 id="summary-title"></h2>
+            <div class="cart-total"><span id="total-label"></span><strong id="total"></strong></div>
+            <button class="primary" id="review" type="button"></button>
+            <p id="review-note"></p>
+        </section>
+    </div>
+</main>
+</body></html>

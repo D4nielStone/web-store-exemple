@@ -22,7 +22,7 @@ def initialize(conn):
         if conn.execute("SELECT 1 FROM schema_migrations WHERE version=%s", (seed_version,)).fetchone():
             return
         conn.execute("INSERT INTO markets VALUES ('US','USD'), ('BR','BRL') ON CONFLICT DO NOTHING")
-        brazil = json.loads((ROOT / "market_seed.json").read_text())
+        brazil = json.loads((DIST / "market_seed.json").read_text())
         catalog = json.loads((DIST / "catalog.json").read_text())
         for index, book in enumerate(catalog["books"]):
             book_id = book["id"]

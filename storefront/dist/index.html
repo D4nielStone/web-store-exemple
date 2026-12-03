@@ -6,6 +6,7 @@
         <meta name="theme-color" content="#123c38" />
         <title>Folio · Ebook Store</title>
         <link rel="stylesheet" href="style.css" />
+        <script defer src="languages.js"></script>
         <script defer src="app.js"></script>
     </head>
     <body>
@@ -28,23 +29,28 @@
                     /><button>Search</button>
                 </form>
                 <button id="shelf" class="shelf">
-                    <span class="bookmark" aria-hidden="true"></span>My shelf
+                    <span class="bookmark" aria-hidden="true"></span><span id="shelf-label">My shelf</span>
                     <b id="count">0</b>
                 </button>
+            </div>
+            <div class="preferences wrap">
+                <label class="sort"><span id="language-label">Language</span>
+                    <select id="language"><option value="en" lang="en">English</option><option value="pt-BR" lang="pt-BR">Português (Brasil)</option></select>
+                </label>
+                <label class="sort"><span id="country-label">Country</span>
+                    <select id="country"><option value="US">United States · USD</option><option value="BR">Brazil · BRL</option></select>
+                </label>
             </div>
             <nav aria-label="Browse genres">
                 <div class="wrap genres" id="genres"></div>
             </nav>
         </header>
         <main class="wrap" id="main">
-            <section class="hero" aria-labelledby="featured">
+            <section hidden class="hero" aria-labelledby="featured">
                 <div class="hero-copy">
-                    <div class="eyebrow gold"><span></span> EDITOR’S PICK</div>
-                    <h1 id="featured">The Quiet Horizon</h1>
-                    <p>
-                        A cartographer returns to the coast she left behind,
-                        carrying a map that ends at her childhood home.
-                    </p>
+                    <div class="eyebrow gold"><span></span> <b id="pick"></b></div>
+                    <h1 id="featured"></h1>
+                    <p></p>
                     <button class="feature-button" id="feature">
                         Explore the book
                     </button>
@@ -55,12 +61,12 @@
                 <div class="section-head">
                     <div>
                         <div class="eyebrow teal">
-                            <span></span> THE COLLECTION
+                            <span></span> <b id="collection-label"></b>
                         </div>
                         <h2 id="heading">Browse the bookstore</h2>
                     </div>
                     <label class="sort"
-                        >Sort by
+                        ><span id="sort-label">Sort by</span>
                         <select id="sort">
                             <option value="featured">Featured</option>
                             <option value="price">Price: low to high</option>
@@ -70,6 +76,11 @@
                 </div>
                 <p class="sr" id="status" role="status"></p>
                 <div id="books" class="grid"></div>
+                <div class="pagination" id="pagination" hidden>
+                    <button id="prev" type="button"></button>
+                    <span id="page-label"></span>
+                    <button id="next" type="button"></button>
+                </div>
             </section>
         </main>
         <footer>

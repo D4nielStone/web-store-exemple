@@ -1,15 +1,15 @@
 # Folio bookstore
 
-[![Verified milestones: 1 of 6](https://img.shields.io/badge/verified_milestones-1_of_6-28594a)](PROJECT_TRACKER.md#milestones)
+[![Verified milestones: 2 of 6](https://img.shields.io/badge/verified_milestones-2_of_6-28594a)](PROJECT_TRACKER.md#milestones)
 
-Folio is an Multi-language ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, and save books to a shelf on their device.
+Folio is a multilingual ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, and save books to a shelf on their device.
 
 [![Preview on GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Preview_storefront-28594a?logo=github)](https://d4nielstone.github.io/web-store-exemple/)
 
 ## Screenshots
 
 <figure>
-  <img src="docs/screenshots/desktop.png" alt="Desktop homepage with The Quiet Horizon featured above six illustrated book covers.">
+  <img src="docs/screenshots/desktop.png" alt="Desktop homepage with The Quiet Horizon featured above the first four catalog titles.">
 </figure>
 
 <details>
@@ -19,12 +19,12 @@ Folio is an Multi-language ebook storefront for a full-stack portfolio project. 
 
 ## Roadmap progress
 
-**Next priority: multilingual browsing with country-specific catalogs.** The catalog API supports English and Brazilian Portuguese for the United States and Brazil. Visitors will be able to browse the Brazilian catalog in English and see its BRL prices, or browse the US catalog in Portuguese and see its USD prices. The selected country determines which books are available and what they cost.
+**Catalog and product pages are verified.** The storefront supports English and Brazilian Portuguese for the United States and Brazil. Visitors can browse the Brazilian catalog in English and see its BRL prices, or browse the US catalog in Portuguese and see its USD prices. The selected country determines which books are available and what they cost.
 
 | Milestone | Status | Available today | Remaining work |
 | --- | --- | --- | --- |
 | 1. Project foundation | Verified | Flask storefront and API, PostgreSQL migrations, and seeded US/BR offers | Foundation checks passed. |
-| 2. Catalog and product pages | In progress | Title and author search, genre filters, sorting, book details, and empty-result reset | Connect market and language controls, add browser pagination, and verify the keyboard browsing flow. |
+| 2. Catalog and product pages | Verified | Independent language and country controls, market pricing, search, genre filters, sorting, four books per page, and linkable book details | Catalog acceptance checks passed. |
 | 3. Shopping cart | Planned | — | Persist cart items and quantities, refresh availability and totals when the country changes, and announce changes to screen readers. |
 | 4. Checkout and inventory | In progress | Transactional checkout with stock locks and price checks | Connect the cart and show actionable checkout conflicts. |
 | 5. Confirmation and recovery | In progress | Idempotent order creation and immutable purchase summaries | Connect the confirmation and network-retry flows to the storefront. |
@@ -51,7 +51,7 @@ python -m backend.db
 python -m flask --app backend.app run --port 8413
 ```
 
-Open [the database-backed storefront](http://127.0.0.1:8413/). Flask serves the storefront and its API from the same origin. The browser requests the US English catalog by default. GitHub Pages serves the static homepage using the bundled US catalog fixture. To run that preview separately, use `python3 -m http.server 8412 --bind 127.0.0.1 --directory storefront/dist`.
+Open [the database-backed storefront](http://127.0.0.1:8413/). Flask serves the storefront and its API from the same origin. The browser requests the US English catalog by default. GitHub Pages serves the static homepage using the bundled books, translations, and market offers. To run that preview separately, use `python3 -m http.server 8412 --bind 127.0.0.1 --directory storefront/dist`.
 
 ## Database and API
 
@@ -81,7 +81,17 @@ With the virtual environment active and `DATABASE_URL` set, run `python -m unitt
 
 ## Verify the homepage
 
-1. Search for “Moss” and open *The Fern Archive*. Save it to your shelf, close the dialog, and reload. Open **My shelf** to find the saved book.
-2. Choose **All books**, search for “zzzz”, then activate **Browse all books**. The six books should return.
-3. Choose **Fiction**, sort by price, and open a book with the keyboard. Escape closes its details.
-4. At a 390-pixel viewport, verify that cards fit in two columns and the genre bar scrolls independently.
+1. Tab to search, enter “Moss”, then tab to *The Fern Archive* and press Enter. Escape closes its details. Each book link can also be opened directly.
+2. Enter “zzzz” and activate **Browse all books**. The first four books return. Activate **Next** to see the rest.
+3. Select **Brazil** and **English**. *A Season of Ember* costs BRL 19.90. Switch the language to **Português (Brasil)** to see *Uma Estação de Brasas* at the same price. Switch the country to the US to see its USD 4.99 offer. Reload to check that both selections persist.
+4. At a 390-pixel viewport, verify that cards fit in two columns and genre navigation scrolls independently.
+
+To repeat the automated keyboard and market checks with the seeded storefront running:
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python -m unittest -v backend.test_browser
+```
+
+The browser suite defaults to the local Flask server on port 8413. Set `STORE_URL` to test the static preview, or `CHROME_BIN` to use an installed Chrome executable.

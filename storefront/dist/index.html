@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#123c38"><title>Folio · Ebook Store</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<a class="skip" href="#main">Skip to books</a>
+<header><div class="top wrap"><a class="brand" href="./" aria-label="Folio home"><span class="mark" aria-hidden="true">◩</span>folio<span class="dot">.</span></a>
+<form role="search"><span class="glass" aria-hidden="true"></span><input id="search" type="search" aria-label="Search by title or author" placeholder="Search by title or author"><button>Search</button></form>
+<button id="shelf" class="shelf"><span class="bookmark" aria-hidden="true"></span>My shelf <b id="count">0</b></button></div>
+<nav aria-label="Browse genres"><div class="wrap genres" id="genres"></div></nav></header>
+<main class="wrap" id="main">
+<section class="hero" aria-labelledby="featured"><div class="hero-copy"><div class="eyebrow gold"><span></span> EDITOR’S PICK</div><h1 id="featured">The Quiet Horizon</h1><p>A cartographer returns to the coast she left behind, carrying a map that ends at her childhood home.</p><button class="feature-button" id="feature">Explore the book</button></div><img class="hero-book" alt="" src="art/horizon.webp"></section>
+<section id="collection" aria-labelledby="heading"><div class="section-head"><div><div class="eyebrow teal"><span></span> THE COLLECTION</div><h2 id="heading">Browse the bookstore</h2></div><label class="sort">Sort by <select id="sort"><option value="featured">Featured</option><option value="price">Price: low to high</option><option value="title">Title: A to Z</option></select></label></div><p class="sr" id="status" role="status"></p><div id="books" class="grid"></div></section></main>
+<footer><div class="wrap">Folio <span>Independent ebook store</span></div></footer><dialog id="details"><button id="close" aria-label="Close book details">×</button><div id="detail-body"></div></dialog>
+</body></html>

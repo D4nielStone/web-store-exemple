@@ -2,9 +2,9 @@
 
 [![Verified milestones: 0 of 6](https://img.shields.io/badge/verified_milestones-0_of_6-28594a)](PROJECT_TRACKER.md#milestones)
 
-Folio is an English-language ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, and save books to a shelf on their device.
+Folio is an Multi-language ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, and save books to a shelf on their device.
 
-[![Preview on GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Preview_storefront-28594a?logo=github)](https://d4nielstone.github.io/web-store-exemple/) [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/D4nielStone/web-store-exemple)
+[![Preview on GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Preview_storefront-28594a?logo=github)](https://d4nielstone.github.io/web-store-exemple/)
 
 ## Screenshots
 

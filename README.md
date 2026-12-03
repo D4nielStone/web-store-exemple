@@ -1,6 +1,6 @@
 # Folio bookstore
 
-[![Verified milestones: 4 of 6](https://img.shields.io/badge/verified_milestones-4_of_6-28594a)](PROJECT_TRACKER.md#milestones)
+[![Verified milestones: 5 of 6](https://img.shields.io/badge/verified_milestones-5_of_6-28594a)](PROJECT_TRACKER.md#milestones)
 
 Folio is a multilingual ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, save books to a shelf, and manage a shopping cart with market-specific prices.
 
@@ -32,7 +32,7 @@ Folio is a multilingual ebook storefront for a full-stack portfolio project. The
 | 2. Catalog and product pages | Verified | Independent language and country controls, market pricing, search, genre filters, sorting, four books per page, and linkable book details | Catalog acceptance checks passed. |
 | 3. Shopping cart | Verified | Persistent cart, market-specific subtotals, explicit price review, keyboard controls, and screen reader announcements | Cart acceptance checks passed. |
 | 4. Checkout and inventory | Verified | Reviewed-cart checkout with fictional readers, atomic stock deductions, confirmation, and editable stock conflicts | Checkout and inventory checks passed. |
-| 5. Confirmation and recovery | In progress | Idempotent order creation and immutable purchase summaries | Verify access to the original purchase summary after leaving the confirmation and switching markets. |
+| 5. Confirmation and recovery | Verified | Reopen receipts from cart order history and recover interrupted checkouts using the original attempt key | Receipt and retry checks passed. |
 | 6. Publication | In progress | GitHub Pages storefront preview | Publish the public HTTPS store, verify a mobile purchase, and document CI tests and reproducible performance measurements. Complete the [high-priority security and local privacy tasks](PROJECT_TRACKER.md#high-priority-release-tasks), including SQL injection, DDoS and bot defenses and an LGPD applicability review. |
 
 A milestone is verified when all its acceptance checks pass. The tracker records those checks, the remaining effort estimates, and the session log. [Project tracker](PROJECT_TRACKER.md)
@@ -69,11 +69,14 @@ Versioned SQL migrations live in `backend/migrations/`. The initializer applies 
 | `GET /api/cart` | Quote the anonymous cart for `country` and `language`. Returns current offers, quantities, line totals, eligible subtotal and review eligibility. |
 | `PUT /api/cart/items/<bookId>` | Set a quantity with `{"previousQuantity": 0, "quantity": 1}`. Zero removes a line. A stale edit or an increase beyond available stock returns 409. |
 | `POST /api/orders` | Send a UUID in the `Idempotency-Key` header. Include the reviewed country, currency, and unit prices. The server locks offers and records the order, item snapshots, and stock deductions in one transaction. |
+| `GET /api/cart/orders?page=1` | List receipts for the cart bearer token, newest first, in pages of 20. Each entry includes the order ID, purchase time, country, and currency. |
 | `GET /api/orders/<orderId>` | Retrieve a confirmation by its opaque UUID, including the original titles, quantities, unit prices, currency, and total in cents. |
 
 Cart endpoints use an anonymous UUID sent in the `Authorization: Bearer <uuid>` header. The browser keeps this key locally. PostgreSQL stores the book IDs and quantities. Cart changes leave inventory available to other buyers until checkout. The static Pages preview keeps a separate cart in browser storage.
 
 Open a book, choose **Add to cart**, then follow **Cart**. Switching markets preserves quantities and lists unavailable items. Only eligible lines contribute to the subtotal. **Review cart** checks current offers again. If prices or availability changed, the cart displays the new quote for a fresh review. In the full-stack store, select a fictional reader and choose **Place demo order**. A successful purchase displays the order number and recorded amounts and clears the purchased cart in the same transaction. If an offer sells out or the price or quantities change, checkout refreshes the cart for correction and another review. An interrupted submission can be retried from the same browser tab with its original attempt key. The static Pages preview ends at cart review.
+
+After purchase, open **Cart → Order history** in the same browser or bookmark the receipt address. Receipts use the recorded purchase country, currency, titles, quantities, and unit prices even after you switch markets or the catalog price changes. The receipt link also works after a reload.
 
 Browser checkout also sends the cart bearer token and the selected `demoBuyer` (`alex` or `sam`). The API compares the submitted quantities with the locked cart before purchasing. Direct API orders can omit both fields.
 
@@ -107,6 +110,6 @@ python -m playwright install chromium
 python -m unittest -v backend.test_browser
 ```
 
-Run `python -m unittest -v backend.test_checkout_browser` with `DATABASE_URL` set to reproduce the two-browser last-unit race and retry after a dropped response. These checkout tests start their own threaded server and isolate each case in a temporary database schema.
+Run `python -m unittest -v backend.test_checkout_browser` with `DATABASE_URL` set to reproduce the two-browser last-unit race and recovery after a dropped response, price change, reload, and market switch. These checkout tests start their own threaded server and isolate each case in a temporary database schema.
 
 The catalog and cart browser suite defaults to the local Flask server on port 8413. Set `STORE_URL` to test the static preview, or `CHROME_BIN` to use an installed Chrome executable.

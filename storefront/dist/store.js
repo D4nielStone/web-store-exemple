@@ -47,14 +47,17 @@ async function loadCatalog(country, language, signal, includeUnavailable = false
 }
 
 let cartToken;
+function currentCartToken() {
+  cartToken ??= stored("folio-cart-key", null) || crypto.randomUUID();
+  persist("folio-cart-key", cartToken);
+  return cartToken;
+}
 async function cartRequest(country, language, change) {
   if (document.documentElement.dataset.catalog !== "catalog.json") {
-    cartToken ??= stored("folio-cart-key", null) || crypto.randomUUID();
-    persist("folio-cart-key", cartToken);
     const path = change ? "/api/cart/items/" + encodeURIComponent(change.id) : "/api/cart";
     const response = await fetch(path + "?" + new URLSearchParams({country,language}), {
       method: change ? "PUT" : "GET", cache:"no-store",
-      headers: {Authorization:"Bearer " + cartToken, "Content-Type":"application/json"},
+      headers: {Authorization:"Bearer " + currentCartToken(), "Content-Type":"application/json"},
       body: change ? JSON.stringify({quantity:change.quantity, previousQuantity:change.previous}) : undefined
     });
     if (!response.ok) throw new Error(response.status === 409 ? "conflict" : "cart");

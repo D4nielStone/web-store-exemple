@@ -159,3 +159,19 @@ class StoreTest(unittest.TestCase):
         replay = self.client.post("/api/orders", headers=order_headers, json=payload)
         self.assertEqual((replay.status_code, replay.json), (200, created.json))
         self.assertEqual(self.query("SELECT quantity FROM cart_items"), 3)
+
+    def test_receipt_history_is_scoped_to_the_cart(self):
+        token = str(uuid4())
+        headers = {"Authorization": "Bearer " + token}
+        line = {"previousQuantity": 0, "quantity": 1}
+        self.assertEqual(self.client.put("/api/cart/items/ember", headers=headers, json=line).status_code, 200)
+        order = self.client.post("/api/orders", headers={**headers, "Idempotency-Key": str(uuid4())},
+                                 json={"country":"US", "currency":"USD",
+                                       "items":[{"bookId":"ember", "quantity":1, "expectedUnitCents":499}]})
+        self.assertEqual(order.status_code, 201)
+        history = self.client.get("/api/cart/orders", headers=headers).json
+        self.assertEqual([r["id"] for r in history["orders"]], [order.json["id"]])
+        self.assertFalse(history["hasMore"])
+        self.assertEqual(self.client.get("/api/cart/orders?page=2", headers=headers).json["orders"], [])
+        self.assertEqual(self.client.get("/api/cart/orders", headers={"Authorization":"Bearer "+str(uuid4())}).json["orders"], [])
+        self.assertEqual(self.client.get("/api/cart/orders").status_code, 401)

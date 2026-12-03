@@ -22,9 +22,16 @@
     <h1 id="cart-title">Shopping cart</h1>
     <p id="cart-status" role="status" aria-atomic="true"></p>
     <button id="retry" type="button" hidden></button>
+    <a id="orders-link" href="#orders" hidden></a>
+    <a id="cart-return" href="cart.html" hidden></a>
+    <section id="history" hidden aria-labelledby="history-title">
+        <h2 id="history-title" tabindex="-1"></h2><p id="history-empty"></p>
+        <ul id="history-list"></ul>
+        <a id="history-prev" hidden></a> <a id="history-next" hidden></a>
+    </section>
     <section id="receipt" hidden aria-labelledby="receipt-title">
         <h2 id="receipt-title" tabindex="-1"></h2>
-        <p id="order-id"></p><ul id="purchased"></ul><strong id="paid"></strong>
+        <p id="order-id"></p><p id="purchase-market"></p><ul id="purchased"></ul><strong id="paid"></strong>
     </section>
     <div class="cart-layout">
         <div id="cart-lines"></div>

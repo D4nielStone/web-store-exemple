@@ -14,7 +14,8 @@ function localize() {
   document.title = "Folio · " + copy.cartTitle;
   for (const [key,text] of Object.entries({"cart-title":copy.cartTitle, "language-label":copy.language,
     "country-label":copy.country, "back":copy.browse, "summary-title":copy.summary,
-    "buyer-label":copy.buyer, "place-order":copy.place, "total-label":copy.subtotal, "retry":copy.retry})) id(key).textContent = text;
+    "orders-link":copy.orders, "cart-return":copy.cartTitle, "history-title":copy.orders,
+    "history-prev":copy.previous, "history-next":copy.next, "buyer-label":copy.buyer, "place-order":copy.place, "total-label":copy.subtotal, "retry":copy.retry})) id(key).textContent = text;
   for (const option of id("country").options) option.textContent = copy[option.value];
 }
 function button(action,text,title) {
@@ -69,11 +70,51 @@ function display(quote) {
   id("review").textContent = copy.review;
   id("review-note").textContent = cart.canReview ? copy.reviewNote : copy.adjust;
 }
-async function load(marketChanged = false) {
+function showReceipt(order) {
+  const language = id("language").value;
+  const currency = new Intl.NumberFormat(language, {style:"currency", currency:order.currency});
+  id("receipt-title").textContent = copy.receipt;
+  id("order-id").textContent = copy.orderId + " " + order.id;
+  id("purchase-market").textContent = copy.purchaseMarket + " · " +
+    new Intl.DisplayNames([language], {type:"region"}).of(order.country) + " · " + order.currency;
+  id("purchased").replaceChildren(...order.items.map(line => element("li",
+    line.title + " · " + line.quantity + " × " + currency.format(line.unitCents / 100))));
+  id("paid").textContent = copy.paid + " · " + currency.format(order.totalCents / 100);
+  cart = null;
+  id("receipt").hidden = id("cart-return").hidden = id("orders-link").hidden = false;
+  id("summary").hidden = true;
+  id("cart-lines").replaceChildren();
+  id("cart-status").textContent = copy.receipt;
+}
+function showHistory(result, page) {
+  const language = id("language").value;
+  const date = new Intl.DateTimeFormat(language, {dateStyle:"medium",timeStyle:"short"});
+  id("history-list").replaceChildren(...result.orders.map(order => {
+    const row = element("li");
+    const link = element("a", date.format(new Date(order.createdAt)) + " · " + order.currency +
+      " · " + copy.orderId + " " + order.id);
+    link.href = "#receipt/" + order.id;
+    row.append(link);
+    return row;
+  }));
+  id("history-empty").textContent = result.orders.length ? "" : copy.noOrders;
+  id("history-prev").hidden = page <= 1;
+  id("history-prev").href = "#orders/" + (page-1);
+  id("history-next").hidden = !result.hasMore;
+  id("history-next").href = "#orders/" + (page+1);
+  id("history").hidden = false;
+  id("cart-status").textContent = "";
+}
+async function load(marketChanged = false, focusHeading = false) {
   const version = ++generation;
   const country = id("country").value, language = id("language").value;
   persist("folio-preferences",{country,language});
   localize();
+  const historyRoute = fullStore && location.hash.match(/^#orders(?:\/([1-9]\d*))?$/);
+  const receiptRoute = fullStore && location.hash.startsWith("#receipt/");
+  id("history").hidden = true;
+  id("orders-link").hidden = !fullStore || !!historyRoute || !!pending;
+  id("cart-return").hidden = !(historyRoute || receiptRoute);
   cart = null;
   id("checkout").hidden = id("receipt").hidden = true;
   id("summary").hidden = id("retry").hidden = true;
@@ -84,18 +125,38 @@ async function load(marketChanged = false) {
     return;
   }
   try {
+    if (receiptRoute) {
+      const order = await readJSON("/api/orders/" + encodeURIComponent(location.hash.slice(9)));
+      if (version !== generation) return;
+      showReceipt(order);
+      if (focusHeading) id("receipt-title").focus();
+      return;
+    }
+    if (historyRoute) {
+      const page = Number(historyRoute[1] || 1);
+      const response = await fetch("/api/cart/orders?page=" + page, {
+        headers:{Authorization:"Bearer " + currentCartToken()}, cache:"no-store"
+      });
+      if (!response.ok) throw new Error("History unavailable");
+      const result = await response.json();
+      if (version !== generation) return;
+      showHistory(result, page);
+      if (focusHeading) id("history-title").focus();
+      return;
+    }
     const result = await cartRequest(country,language);
     if (version !== generation) return;
     display(result);
     id("cart-status").textContent = marketChanged && result.items.length ? copy.marketNote : "";
   } catch {
     if (version !== generation) return;
-    id("cart-status").textContent = copy.cartError;
+    id("cart-status").textContent = receiptRoute ? copy.receiptError : historyRoute ? copy.historyError : copy.cartError;
     id("retry").hidden = false;
   }
 }
 function busy(value) {
   writing = value;
+  id("orders-link").inert = value;
   id("country").disabled = id("language").disabled = value;
 }
 id("cart-lines").onclick = async event => {
@@ -187,18 +248,9 @@ async function submitOrder() {
     }
     if (!response.ok) throw new Error("Checkout incomplete");
     const order = await response.json();
-    const currency = new Intl.NumberFormat(id("language").value, {style:"currency",currency:order.currency});
-    id("receipt-title").textContent = copy.receipt;
-    id("order-id").textContent = copy.orderId + " " + order.id;
-    id("purchased").replaceChildren(...order.items.map(line => element("li",
-      line.title + " · " + line.quantity + " × " + currency.format(line.unitCents / 100))));
-    id("paid").textContent = copy.paid + " · " + currency.format(order.totalCents / 100);
     rememberAttempt(null);
-    cart = null;
-    id("receipt").hidden = false;
-    id("summary").hidden = true;
-    id("cart-lines").replaceChildren();
-    id("cart-status").textContent = copy.receipt;
+    history.pushState(null, "", "#receipt/" + order.id);
+    showReceipt(order);
     id("receipt-title").focus();
   } catch {
     showPending();
@@ -208,6 +260,7 @@ async function submitOrder() {
     id("buyer").disabled = id("place-order").disabled = false;
   }
 }
+window.addEventListener("hashchange", () => load(false, true));
 id("place-order").onclick = submitOrder;
 id("retry").onclick = () => pending ? submitOrder() : load();
 load();

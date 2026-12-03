@@ -213,9 +213,22 @@ def create_app(database_url=None):
                 conn.execute("DELETE FROM cart_items WHERE cart_id=%s", (cart_id,))
             return confirmation(conn, order_id), 201
 
+    @app.get("/api/cart/orders")
+    def receipt_history():
+        key = cart_key()
+        page = integer_arg("page", 1)
+        size = 20
+        with connect() as conn:
+            rows = conn.execute("""
+                SELECT id, created_at AS "createdAt", country, currency
+                FROM orders WHERE request_payload->>'cartId'=%s
+                ORDER BY created_at DESC, id DESC LIMIT %s OFFSET %s
+            """, (str(key), size + 1, (page - 1) * size)).fetchall()
+        return {"orders": rows[:size], "hasMore": len(rows) > size}, 200, {"Cache-Control": "private, no-store"}
+
     @app.get("/api/orders/<uuid:order_id>")
     def order(order_id):
         with connect() as conn:
-            return confirmation(conn, order_id)
+            return confirmation(conn, order_id), 200, {"Cache-Control": "private, no-store"}
 
     return app

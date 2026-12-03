@@ -528,3 +528,7 @@ dialog .primary {
 #checkout .sort { flex-wrap: wrap; margin-bottom: 14px; }
 #receipt { padding: 24px; border-radius: 8px; background: #eef1e9; }
 #order-id { overflow-wrap: anywhere; }
+
+#orders-link, #cart-return { display: inline-block; margin: 0 1rem 1rem 0; color: #214f43; }
+#history-list { padding-inline-start: 1.4rem; }
+#history-list li { margin-block: .6rem; overflow-wrap: anywhere; }

@@ -1,6 +1,6 @@
 # Bookstore contributor guide
 
-This guide applies to AI agents working anywhere in this repository. Build a full-stack portfolio bookstore with a fictional catalog and a mobile-friendly purchase flow. Write code identifiers, interface copy, documentation, and test descriptions in English.
+This guide applies to AI agents working anywhere in this repository. Build a full-stack portfolio bookstore with a fictional catalog and a mobile-friendly purchase flow. Write code identifiers, documentation, and test descriptions in English. Provide storefront copy and accessibility labels in each supported interface language.
 
 ## Starting a session
 
@@ -10,6 +10,8 @@ This guide applies to AI agents working anywhere in this repository. Build a ful
 
 ## Implementation rules
 
+- Prioritize the tracker’s language and country acceptance checks when implementing the foundation and catalog. Keep language and country independent. Use the selected language for copy and formatting, and resolve book availability, currency, and integer prices from an explicit offer for the selected country.
+- Use the same market offers for featured books, search, book details, and cart totals. At checkout, validate the market offer on the server and persist the purchase country, currency, and unit price so confirmations and retries remain accurate.
 - Keep PostgreSQL schema changes in versioned migrations. Provide a reproducible fictional catalog seed. Model books, orders, and order items. Store prices as integer cents and snapshot each purchased unit price on its order item.
 - Keep catalog search, filters, pagination, and product links usable by keyboard. Enforce the page-size limit on the server. Announce cart changes through a live region while preserving focus on the active control when it remains available.
 - Validate checkout quantities and look up prices on the server. Write the order, its items, and stock changes in one transaction. Protect the last unit against concurrent buyers. Test this with independent connections to PostgreSQL.

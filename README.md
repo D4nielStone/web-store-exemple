@@ -19,13 +19,15 @@ Folio is an English-language ebook storefront for a full-stack portfolio project
 
 ## Roadmap progress
 
+**Next priority: multilingual browsing with country-specific catalogs.** The proposed launch covers English and Brazilian Portuguese for the United States and Brazil. Visitors will be able to browse the Brazilian catalog in English and see its BRL prices, or browse the US catalog in Portuguese and see its USD prices. The selected country determines which books are available and what they cost.
+
 | Milestone | Status | Available today | Remaining work |
 | --- | --- | --- | --- |
-| 1. Project foundation | In progress | Runnable storefront with six fictional ebooks and integer-cent prices | Add the API, PostgreSQL schema, migrations, and reproducible seed. |
-| 2. Catalog and product pages | In progress | Title and author search, genre filters, sorting, book details, and empty-result reset | Add pagination, enforce the API page-size limit, and verify the keyboard browsing flow. |
-| 3. Shopping cart | Planned | — | Persist cart items and quantities, calculate totals, and announce changes to screen readers. |
-| 4. Checkout and inventory | Planned | — | Validate prices and quantities on the server and test concurrent purchases of the final unit. |
-| 5. Confirmation and recovery | Planned | — | Record purchase prices and return the original confirmation when a checkout is retried. |
+| 1. Project foundation | In progress | Runnable storefront with six fictional ebooks and integer-cent prices | Add the API, PostgreSQL schema, migrations, and reproducible seed with country-specific book offers. |
+| 2. Catalog and product pages | In progress | Title and author search, genre filters, sorting, book details, and empty-result reset | Add language and country controls, synchronize books and prices, add pagination, enforce the API page-size limit, and verify the keyboard browsing flow. |
+| 3. Shopping cart | Planned | — | Persist cart items and quantities, refresh availability and totals when the country changes, and announce changes to screen readers. |
+| 4. Checkout and inventory | Planned | — | Validate market prices, currency, and quantities on the server and test concurrent purchases of the final unit. |
+| 5. Confirmation and recovery | Planned | — | Record purchase country, currency, and prices and return the original confirmation when a checkout is retried. |
 | 6. Publication | In progress | GitHub Pages storefront preview | Publish the public HTTPS store, verify a mobile purchase, and document CI tests and reproducible performance measurements. |
 
 A milestone is verified when all its acceptance checks pass. The tracker records those checks, the remaining effort estimates, and the session log. [Project tracker](PROJECT_TRACKER.md)

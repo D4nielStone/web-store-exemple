@@ -1,0 +1,19 @@
+{
+  "name": "folio-bookstore",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node backend/server.js",
+    "db:init": "node backend/db.js",
+    "benchmark": "node backend/benchmark.js",
+    "privacy:requests": "node backend/privacy-requests.js"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "google-auth-library": "^10.3.0",
+    "pg": "^8.16.3"
+  }
+}

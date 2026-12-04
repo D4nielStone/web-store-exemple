@@ -3,3 +3,4 @@ storefront/.openai/hosting.json
 
 .venv/
 __pycache__/
+node_modules/

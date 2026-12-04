@@ -1,10 +1,10 @@
 services:
   - type: web
     name: folio-bookstore
-    runtime: python
+    runtime: node
     plan: free
-    buildCommand: python -m pip install -r backend/requirements.txt
-    startCommand: python -m backend.db && python -m gunicorn -c deploy/gunicorn.conf.py 'backend.app:create_app()'
+    buildCommand: npm ci
+    startCommand: npm run db:init && npm start
     healthCheckPath: /
     envVars:
       - key: DATABASE_URL

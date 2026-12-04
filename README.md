@@ -1,8 +1,10 @@
 # Folio bookstore
 
 [![Verified milestones: 6 of 6](https://img.shields.io/badge/verified_milestones-6_of_6-28594a)](PROJECT_TRACKER.md#milestones)
+> [!IMPORTANT]
+> The project is made 90% with ai support.
 
-Folio is a multilingual ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, save books to a shelf, and manage a shopping cart with market-specific prices.
+Folio is a bilingual ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, save books to a shelf, and manage a shopping cart with market-specific prices.
 
 [![Shop the live demo](https://img.shields.io/badge/Live_demo-Shop_on_Render-28594a)](https://folio-bookstore-tnwr.onrender.com/)
 [![Preview on GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Preview_storefront-28594a?logo=github)](https://d4nielstone.github.io/web-store-exemple/)

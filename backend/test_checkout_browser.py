@@ -121,3 +121,21 @@ class CheckoutBrowserTest(unittest.TestCase):
         with psycopg.connect(self.dsn) as conn:
             self.assertEqual(conn.execute("SELECT count(*) FROM orders").fetchone()[0], 1)
             self.assertEqual(conn.execute("SELECT stock FROM offers WHERE country='BR' AND book_id='ember'").fetchone()[0], 11)
+
+    def test_email_account_in_portuguese(self):
+        page = self.browser.new_page(viewport={"width":390, "height":844})
+        page.goto(self.url)
+        page.select_option("#language", "pt-BR")
+        page.get_by_role("link", name="Conta", exact=True).click()
+        page.get_by_role("button", name="Primeira vez na Folio? Crie uma conta").click()
+        page.get_by_label("E-mail", exact=True).fill("reader@example.test")
+        page.get_by_label("Senha (pelo menos 12 caracteres)").fill("fictional password")
+        page.get_by_role("button", name="Criar conta", exact=True).click()
+        expect(page.locator("#identity")).to_have_text("reader@example.test")
+        page.reload()
+        page.get_by_role("button", name="Sair", exact=True).click()
+        expect(page.locator("#access")).to_be_visible()
+        page.get_by_label("E-mail", exact=True).fill("reader@example.test")
+        page.get_by_label("Senha", exact=True).fill("fictional password")
+        page.get_by_role("button", name="Entrar", exact=True).click()
+        expect(page.locator("#identity")).to_have_text("reader@example.test")

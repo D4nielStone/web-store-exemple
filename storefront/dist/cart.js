@@ -10,6 +10,8 @@ const money = cents => formatter.format(cents / 100);
 function localize() {
   const lang = id("language").value;
   copy = languages[lang];
+  id("account-link").textContent = copy.account;
+  id("account-link").href = (document.documentElement.dataset.catalog === "catalog.json" ? "https://folio-bookstore-tnwr.onrender.com/" : "") + "account.html?lang=" + document.getElementById("language").value;
   id("privacy-link").textContent = copy.privacy;
   id("privacy-link").href = "privacy.html#" + (copy === languages.en ? "en" : "pt");
   document.documentElement.lang = lang;
@@ -17,7 +19,7 @@ function localize() {
   for (const [key,text] of Object.entries({"cart-title":copy.cartTitle, "language-label":copy.language,
     "country-label":copy.country, "back":copy.browse, "summary-title":copy.summary,
     "orders-link":copy.orders, "cart-return":copy.cartTitle, "history-title":copy.orders,
-    "history-prev":copy.previous, "history-next":copy.next, "buyer-label":copy.buyer, "place-order":copy.place, "total-label":copy.subtotal, "retry":copy.retry})) id(key).textContent = text;
+    "history-prev":copy.previous, "history-next":copy.next, "place-order":copy.place, "total-label":copy.subtotal, "retry":copy.retry})) id(key).textContent = text;
   for (const option of id("country").options) option.textContent = copy[option.value];
 }
 function button(action,text,title) {
@@ -199,6 +201,7 @@ id("review").onclick = async () => {
     if (unchanged && result.canReview) {
       id("review").textContent = copy.reviewed;
       id("review-note").textContent = fullStore ? copy.confirmed : copy.previewCheckout;
+      id("checkout-account").textContent = result.account ? copy.signedIn + " " + result.account.email : copy.guest;
       id("checkout").hidden = !fullStore;
     }
   } catch {
@@ -227,18 +230,19 @@ async function submitOrder() {
   if (writing || !fullStore || (!pending && (id("checkout").hidden || !cart?.canReview))) return;
   if (!pending) {
     const payload = {country:cart.country, currency:cart.currency, language:id("language").value,
-      demoBuyer:id("buyer").value, items:cart.items.map(line => ({
+      items:cart.items.map(line => ({
         bookId:line.id, quantity:line.quantity, expectedUnitCents:line.cents
       }))};
-    rememberAttempt({key:crypto.randomUUID(), token:cartToken, payload});
+    rememberAttempt({key:crypto.randomUUID(), token:cartToken, account:cart.account?.id || "guest", payload});
   }
   busy(true);
   id("retry").hidden = true;
-  id("buyer").disabled = id("place-order").disabled = true;
+  id("place-order").disabled = true;
   id("cart-status").textContent = copy.placing;
   try {
     const response = await fetch("/api/orders", {method:"POST", headers:{
-      "Content-Type":"application/json", Authorization:"Bearer " + pending.token, "Idempotency-Key":pending.key
+      "Content-Type":"application/json", Authorization:"Bearer " + pending.token, "Idempotency-Key":pending.key,
+      ...(pending.account && {"Folio-Checkout-Account":pending.account})
     }, body:JSON.stringify(pending.payload)});
     if (response.status === 409 || response.status === 400 || response.status === 401) {
       rememberAttempt(null);
@@ -259,7 +263,7 @@ async function submitOrder() {
   } finally {
     busy(false);
     if (pending) id("country").disabled = id("language").disabled = true;
-    id("buyer").disabled = id("place-order").disabled = false;
+    id("place-order").disabled = false;
   }
 }
 window.addEventListener("hashchange", () => load(false, true));

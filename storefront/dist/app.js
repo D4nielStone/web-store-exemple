@@ -13,6 +13,8 @@ const price = book => formatter.format(book.cents / 100);
 
 function translate(language) {
   copy = languages[language];
+  id("account-link").textContent = copy.account;
+  id("account-link").href = (document.documentElement.dataset.catalog === "catalog.json" ? "https://folio-bookstore-tnwr.onrender.com/" : "") + "account.html?lang=" + document.getElementById("language").value;
   id("privacy-link").textContent = copy.privacy;
   id("privacy-link").href = "privacy.html#" + (copy === languages.en ? "en" : "pt");
   id("live-store").hidden = document.documentElement.dataset.catalog === "/api/books";

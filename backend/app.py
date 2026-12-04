@@ -10,6 +10,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from werkzeug.exceptions import HTTPException
 
+from backend.accounts import current_profile, register_accounts
 from backend.cart import cart_key, lock_cart, quote, set_quantity
 from backend.db import DIST
 from backend.privacy import register_requests
@@ -80,9 +81,8 @@ def checkout_payload(body):
         seen.add(book)
     payload = dict(country=country, currency=currency, language=language(body.get("language", "en")),
                    items=sorted(normalized, key=lambda i: i["bookId"]))
+    # Preserve exact replay of a committed order from the v1 storefront.
     if "demoBuyer" in body:
-        if body["demoBuyer"] not in ("alex", "sam"):
-            abort(400, "Select a fictional reader.")
         payload["demoBuyer"] = body["demoBuyer"]
     return payload
 
@@ -123,6 +123,7 @@ def create_app(database_url=None):
     def connect():
         return psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5)
 
+    register_accounts(app, limiter, connect)
     register_requests(app, limiter, connect)
 
     @app.errorhandler(HTTPException)
@@ -187,7 +188,10 @@ def create_app(database_url=None):
             currency = market(conn, country)
             if book_id is not None:
                 set_quantity(conn, key, book_id, country, request.get_json())
-            return quote(conn, key, country, lang, currency), 200, {"Cache-Control": "private, no-store"}
+            result = quote(conn, key, country, lang, currency)
+            profile = current_profile(conn)
+            result["account"] = profile
+            return result, 200, {"Cache-Control": "private, no-store"}
 
     @app.post("/api/orders")
     @limiter.limit("8 per minute")
@@ -204,16 +208,23 @@ def create_app(database_url=None):
             currency = market(conn, payload["country"])
             if currency != payload["currency"]:
                 abort(409, "Currency changed. Review the selected market.")
+            profile = current_profile(conn)
+            profile_id = profile["id"] if profile else None
+            expected = request.headers.get("Folio-Checkout-Account")
+            if expected is not None and expected != (str(profile_id) if profile_id else "guest"):
+                abort(409, "Your sign-in changed. Review the cart again.")
             order_id = uuid4()
             inserted = conn.execute("""
-                INSERT INTO orders (id, attempt_key, request_payload, country, currency)
-                VALUES (%s,%s,%s,%s,%s) ON CONFLICT (attempt_key) DO NOTHING RETURNING id
-            """, (order_id, key, Jsonb(payload), payload["country"], currency)).fetchone()
+                INSERT INTO orders (id, attempt_key, request_payload, country, currency, profile_id)
+                VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (attempt_key) DO NOTHING RETURNING id
+            """, (order_id, key, Jsonb(payload), payload["country"], currency, profile_id)).fetchone()
             if not inserted:
-                prior = conn.execute("SELECT id, request_payload FROM orders WHERE attempt_key=%s", (key,)).fetchone()
-                if prior["request_payload"] != payload:
+                prior = conn.execute("SELECT id, request_payload, profile_id FROM orders WHERE attempt_key=%s", (key,)).fetchone()
+                if prior["request_payload"] != payload or prior["profile_id"] != profile_id:
                     abort(409, "This checkout key was used for a different order.")
                 return confirmation(conn, prior["id"]), 200
+            if "demoBuyer" in payload:
+                abort(400, "Review this cart again in the current storefront.")
             if cart_id is not None:
                 lock_cart(conn, cart_id)
                 rows = conn.execute("SELECT book_id, quantity FROM cart_items WHERE cart_id=%s",
@@ -246,23 +257,26 @@ def create_app(database_url=None):
         key = cart_key()
         with connect() as conn:
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            profile = current_profile(conn) or {}
             lines = conn.execute("SELECT book_id, quantity FROM cart_items WHERE cart_id=%s", (key,)).fetchall()
             orders = conn.execute("""
-                SELECT id, created_at, request_payload->>'demoBuyer' AS reader FROM orders
-                WHERE request_payload->>'cartId'=%s ORDER BY created_at DESC
-            """, (str(key),)).fetchall()
+                SELECT id, created_at FROM orders
+                WHERE ((profile_id IS NULL AND request_payload->>'cartId'=%s) OR profile_id=%s) ORDER BY created_at DESC
+            """, (str(key), profile.get("id"))).fetchall()
             for order in orders:
                 order.update(confirmation(conn, order["id"]))
-        return {"cart": lines, "orders": orders}, 200, {"Cache-Control": "private, no-store"}
+        return {"email": profile.get("email"), "cart": lines, "orders": orders}, 200, {"Cache-Control": "private, no-store"}
 
     @app.delete("/api/cart/data")
     @limiter.limit("4 per minute")
     def erase_cart_data():
         key = cart_key()
         with connect() as conn:
+            profile = current_profile(conn) or {}
             lock_cart(conn, key)
             conn.execute("DELETE FROM cart_items WHERE cart_id=%s", (key,))
-            conn.execute("DELETE FROM orders WHERE request_payload->>'cartId'=%s", (str(key),))
+            conn.execute("""DELETE FROM orders WHERE request_payload->>'cartId'=%s
+                            AND (profile_id IS NULL OR profile_id=%s)""", (str(key), profile.get("id")))
         return "", 204
 
     @app.get("/api/cart/orders")
@@ -271,16 +285,22 @@ def create_app(database_url=None):
         page = integer_arg("page", 1)
         size = 20
         with connect() as conn:
+            profile = current_profile(conn) or {}
             rows = conn.execute("""
                 SELECT id, created_at AS "createdAt", country, currency
-                FROM orders WHERE request_payload->>'cartId'=%s
+                FROM orders WHERE ((profile_id IS NULL AND request_payload->>'cartId'=%s) OR profile_id=%s)
                 ORDER BY created_at DESC, id DESC LIMIT %s OFFSET %s
-            """, (str(key), size + 1, (page - 1) * size)).fetchall()
+            """, (str(key), profile.get("id"), size + 1, (page - 1) * size)).fetchall()
         return {"orders": rows[:size], "hasMore": len(rows) > size}, 200, {"Cache-Control": "private, no-store"}
 
     @app.get("/api/orders/<uuid:order_id>")
     def order(order_id):
         with connect() as conn:
+            profile = current_profile(conn) or {}
+            visible = conn.execute("SELECT 1 FROM orders WHERE id=%s AND (profile_id IS NULL OR profile_id=%s)",
+                                   (order_id, profile.get("id"))).fetchone()
+            if not visible:
+                abort(404, "Order not found.")
             return confirmation(conn, order_id), 200, {"Cache-Control": "private, no-store"}
 
     return app

@@ -65,3 +65,9 @@ Use one row per uninterrupted work session. Record local dates and times with a 
 ## Release decision
 
 Use Planned, In progress, Blocked, or Verified for each milestone. Replace Pending with reproducible evidence before marking a row Verified. Reopen any affected row if a later change breaks its checks. When all six rows pass, update the status at the top with the completion date, release commit, public demo URL, and passing CI run.
+
+## Feature phase
+
+| Feature | Owner | Session start | Result |
+| --- | --- | --- | --- |
+| Email and Google accounts | Codex | 2026-12-03 23:31 -03:00 | 23:36 -03:00, 5 active minutes. Implemented persisted profiles, email/password and Google identity, revocable sessions, and account-scoped receipts. Ran 21 PostgreSQL and Chrome tests with `python -m unittest -v backend.test_api backend.test_checkout_browser backend.test_browser`. All passed, including Portuguese signup, logout and login. Google provider claims were simulated in the automated tests. Remaining external check: interactive consent with an authorized Google account. |

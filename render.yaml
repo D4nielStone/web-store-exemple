@@ -11,6 +11,8 @@ services:
         fromDatabase:
           name: folio-db
           property: connectionString
+      - key: GOOGLE_CLIENT_ID
+        value: 343109429251-2o5dg8p6jo2cnrrstl3tdr693k0oa4s9.apps.googleusercontent.com
       - key: FOLIO_RENDER_EDGE
         value: "1"
 databases:

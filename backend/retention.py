@@ -7,6 +7,7 @@ import psycopg
 
 
 def expire(conn):
+    conn.execute("DELETE FROM account_sessions WHERE expires_at <= now()")
     conn.execute("DELETE FROM privacy_requests WHERE created_at <= now() - interval '30 days'")
     conn.execute("DELETE FROM cart_items WHERE updated_at <= now() - interval '30 days'")
     conn.execute("DELETE FROM orders WHERE created_at <= now() - interval '30 days'")

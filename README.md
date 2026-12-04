@@ -21,7 +21,7 @@ Folio is a multilingual ebook storefront for a full-stack portfolio project. The
 
 <details>
   <summary>View the shopping cart</summary>
-  <p><img src="docs/screenshots/cart.png" alt="Reviewed cart with two books, USD subtotal, a fictional reader selector and the Place demo order button."></p>
+  <p><img src="docs/screenshots/cart.png" alt="Reviewed cart with two books, USD subtotal, and the Place demo order button."></p>
 </details>
 
 ## Roadmap progress
@@ -33,7 +33,7 @@ Folio is a multilingual ebook storefront for a full-stack portfolio project. The
 | 1. Project foundation | Verified | Flask storefront and API, PostgreSQL migrations, and seeded US/BR offers | Foundation checks passed. |
 | 2. Catalog and product pages | Verified | Independent language and country controls, market pricing, search, genre filters, sorting, four books per page, and linkable book details | Catalog acceptance checks passed. |
 | 3. Shopping cart | Verified | Persistent cart, market-specific subtotals, explicit price review, keyboard controls, and screen reader announcements | Cart acceptance checks passed. |
-| 4. Checkout and inventory | Verified | Reviewed-cart checkout with fictional readers, atomic stock deductions, confirmation, and editable stock conflicts | Checkout and inventory checks passed. |
+| 4. Checkout and inventory | Verified | Reviewed-cart demo checkout, atomic stock deductions, confirmation, and editable stock conflicts | Checkout and inventory checks passed. |
 | 5. Confirmation and recovery | Verified | Reopen receipts from cart order history and recover interrupted checkouts using the original attempt key | Receipt and retry checks passed. |
 | 6. Publication | Verified | Public HTTPS checkout, Pages preview, private rights form, Actions tests and reproducible catalog benchmark | [Release verification evidence](https://github.com/D4nielStone/web-store-exemple/releases/tag/v1.0.0) |
 
@@ -64,6 +64,14 @@ python -m flask --app backend.app run --port 8413
 
 Open [the database-backed storefront](http://127.0.0.1:8413/). Flask serves the storefront and its API from the same origin. The browser requests the US English catalog by default. GitHub Pages serves the static homepage using the bundled books, translations, and market offers. To run that preview separately, use `python3 -m http.server 8412 --bind 127.0.0.1 --directory storefront/dist`.
 
+## Accounts
+
+Open **Account** in the storefront to register with an email and a password of at least 12 characters, sign in, or delete your profile. Email registration uses a password and does not verify ownership of the mailbox. Guest checkout is still available. Signed-in purchases appear in your account history on other devices. The cart itself stays with the browser.
+
+For Google sign-in, create a **Web application** client under **Google Auth Platform → Clients**, register the exact storefront origin under **Authorized JavaScript origins** (for example `http://localhost:8413` for development), and set `GOOGLE_CLIENT_ID` in the Flask environment before starting the service. On Render use the public HTTPS store origin and set the same environment variable. No client secret is used. The server verifies Google's ID token and browser nonce, and identifies the Google profile by its stable subject. Accounts with matching email addresses and different sign-in methods are kept separate by rejecting the second registration. [Google setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+
+Migration `006_accounts.sql` adds profiles, expiring sessions and order ownership. Passwords use salted scrypt hashes. Only hashes of session tokens are stored in PostgreSQL. Signing out revokes the session and deleting an account removes its orders and sessions. To exercise both account methods against disposable schemas, run `python -m unittest -v backend.test_api backend.test_checkout_browser`. Google provider responses in the automated tests are simulated.
+
 ## Database and API
 
 Versioned SQL migrations live in `backend/migrations/`. The initializer applies pending migrations and seeds six fictional books once. English and Brazilian Portuguese translations share book IDs. A market offer holds price in integer cents and inventory for a book in one country. Brazil offers five titles in BRL. The US offers six in USD, including the exclusive *Small Hours*. Re-running initialization preserves changed offers, stock, and existing orders.
@@ -80,11 +88,11 @@ Versioned SQL migrations live in `backend/migrations/`. The initializer applies 
 
 Cart endpoints use an anonymous UUID sent in the `Authorization: Bearer <uuid>` header. The browser keeps this key locally. PostgreSQL stores the book IDs and quantities. Cart changes leave inventory available to other buyers until checkout. The static Pages preview keeps a separate cart in browser storage.
 
-Open a book, choose **Add to cart**, then follow **Cart**. Switching markets preserves quantities and lists unavailable items. Only eligible lines contribute to the subtotal. **Review cart** checks current offers again. If prices or availability changed, the cart displays the new quote for a fresh review. In the full-stack store, select a fictional reader and choose **Place demo order**. A successful purchase displays the order number and recorded amounts and clears the purchased cart in the same transaction. If an offer sells out or the price or quantities change, checkout refreshes the cart for correction and another review. An interrupted submission can be retried from the same browser tab with its original attempt key. The static Pages preview ends at cart review.
+Open a book, choose **Add to cart**, then follow **Cart**. Switching markets preserves quantities and lists unavailable items. Only eligible lines contribute to the subtotal. **Review cart** checks current offers again. If prices or availability changed, the cart displays the new quote for a fresh review. In the full-stack store, choose **Place demo order**. A successful purchase displays the order number and recorded amounts and clears the purchased cart in the same transaction. If an offer sells out or the price or quantities change, checkout refreshes the cart for correction and another review. An interrupted submission can be retried from the same browser tab with its original attempt key. The static Pages preview ends at cart review.
 
 After purchase, open **Cart → Order history** in the same browser or bookmark the receipt address. Receipts use the recorded purchase country, currency, titles, quantities, and unit prices even after you switch markets or the catalog price changes. The receipt link also works after a reload.
 
-Browser checkout also sends the cart bearer token and the selected `demoBuyer` (`alex` or `sam`). The API compares the submitted quantities with the locked cart before purchasing. Direct API orders can omit both fields.
+Browser checkout sends the cart bearer token. The server compares the submitted quantities with the locked cart and associates signed-in purchases with the authenticated profile. Direct API orders may omit the cart token.
 
 To try a fictional purchase locally, generate a key once and reuse it when retrying the same request.
 

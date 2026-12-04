@@ -141,7 +141,7 @@ class StoreTest(unittest.TestCase):
     def test_checkout_rejects_changed_cart_and_preserves_edits_on_replay(self):
         headers = {"Authorization": "Bearer " + str(uuid4())}
         order_headers = {**headers, "Idempotency-Key": str(uuid4())}
-        payload = {"country":"US", "currency":"USD", "demoBuyer":"sam",
+        payload = {"country":"US", "currency":"USD",
                    "items":[{"bookId":"ember", "quantity":1, "expectedUnitCents":499}]}
         def quantity(previous, new):
             response = self.client.put("/api/cart/items/ember", headers=headers,
@@ -246,3 +246,47 @@ class StoreTest(unittest.TestCase):
             conn.execute("UPDATE privacy_requests SET created_at=now()-interval '31 days'")
             expire(conn)
         self.assertEqual(self.client.get(url,headers=headers).status_code,404)
+
+    def test_account_password_order_history_and_logout(self):
+        credentials = {"email":"Reader@example.test", "password":"a fictional password"}
+        def account(client, action):
+            return client.post("/api/account/" + action, json=credentials)
+        self.assertEqual(account(self.client, "signup").json["email"], "reader@example.test")
+        self.assertNotEqual(self.query("SELECT password_hash FROM profiles"), credentials["password"])
+        self.assertEqual(account(self.client, "signup").status_code, 409)
+        fresh = self.app.test_client()
+        self.assertEqual(fresh.post("/api/account/login", json={**credentials, "password":"wrong"}).status_code, 401)
+        key = {"Idempotency-Key":str(uuid4())}
+        payload = {"country":"US", "currency":"USD", "items":[{"bookId":"ember","quantity":1,"expectedUnitCents":499}]}
+        order = self.client.post("/api/orders", headers=key, json=payload)
+        self.assertEqual(order.status_code, 201)
+        receipt_url = "/api/orders/" + order.json["id"]
+        self.assertEqual(self.client.get(receipt_url).status_code, 200)
+        self.assertEqual(fresh.get(receipt_url).status_code, 404)
+        headers = {"Authorization":"Bearer " + str(uuid4())}
+        self.assertEqual(fresh.get("/api/cart/orders", headers=headers).json["orders"], [])
+        self.assertEqual(account(fresh, "login").status_code, 200)
+        self.assertEqual(fresh.get("/api/cart/orders", headers=headers).json["orders"][0]["id"], order.json["id"])
+        self.assertEqual(account(self.client, "logout").status_code, 200)
+        self.assertIsNone(self.client.get("/api/account").json["email"])
+        self.assertEqual(account(fresh, "delete").status_code, 200)
+        self.assertEqual(self.query("SELECT count(*) FROM profiles"), 0)
+        self.assertEqual(self.query("SELECT count(*) FROM orders"), 0)
+        self.assertEqual(self.query("SELECT count(*) FROM account_sessions"), 0)
+
+    def test_google_profile_reuse_nonce_and_email_collision(self):
+        from unittest.mock import patch
+        with patch.dict(os.environ, GOOGLE_CLIENT_ID="folio.test"), patch("backend.accounts.verify_oauth2_token") as verify:
+            for _ in range(2):
+                nonce = self.client.get("/api/account").json["nonce"]
+                verify.return_value = {"sub":"fictional-subject", "nonce":nonce, "email":"google@example.test",
+                                       "email_verified":True}
+                response = self.client.post("/api/account/google", json={"credential":"simulated"})
+                self.assertEqual(response.json["email"], "google@example.test")
+                self.assertEqual(verify.call_args.args[2], "folio.test")
+                self.client.post("/api/account/logout", json={})
+            self.assertEqual(self.query("SELECT count(*) FROM profiles"), 1)
+            nonce = self.client.get("/api/account").json["nonce"]
+            self.assertEqual(self.client.post("/api/account/google", json={"credential":"simulated"}).status_code, 401)
+            verify.return_value.update(nonce=nonce, sub="other-subject")
+            self.assertEqual(self.client.post("/api/account/google", json={"credential":"simulated"}).status_code, 409)

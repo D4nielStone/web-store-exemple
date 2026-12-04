@@ -15,6 +15,10 @@ function selectedWallet() {
   return document.querySelector('input[name="wallet"]:checked').value;
 }
 function updateWallet() {
+  const mercadoPago = id("country").value === "BR";
+  id("wallet-mp").hidden = !mercadoPago;
+  if (!mercadoPago && selectedWallet() === "mercado-pago")
+    document.querySelector('input[name="wallet"][value="paypal"]').checked = true;
   const provider = wallets[selectedWallet()];
   id("provider-info").href = provider.url;
   id("provider-info").textContent = copy.providerInfo(provider.name);

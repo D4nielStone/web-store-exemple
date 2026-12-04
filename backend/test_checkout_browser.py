@@ -148,6 +148,13 @@ class CheckoutBrowserTest(unittest.TestCase):
         expect(page.locator("#wallet-label")).to_have_text("Escolha uma forma de pagamento")
         expect(page.locator("#simulation-note")).to_contain_text("Nenhum pagamento é criado")
         expect(page.locator("#place-order")).to_contain_text("Confirmar simulação")
+        expect(page.locator("#wallet-mp")).to_be_hidden()
+        page.select_option("#country", "BR")
+        expect(page.locator("#review")).to_be_visible()
+        page.locator("#review").click()
+        expect(page.locator("#wallet-mp")).to_be_visible()
+        expect(page.locator("#place-order")).to_contain_text("R$ 19,90")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth === innerWidth"))
         page.locator('input[name="wallet"][value="mercado-pago"]').check()
         expect(page.locator("#provider-info")).to_have_attribute("href", "https://www.mercadopago.com.br/")
         with page.expect_response("**/api/orders") as result:

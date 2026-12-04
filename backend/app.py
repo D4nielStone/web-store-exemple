@@ -84,6 +84,8 @@ def checkout_payload(body):
     if "demoWallet" in body:
         if body["demoWallet"] not in ("paypal", "mercado-pago"):
             abort(400, "Unsupported demo wallet.")
+        if body["demoWallet"] == "mercado-pago" and country != "BR":
+            abort(400, "Mercado Pago demo is only available in Brazil.")
         payload["demoWallet"] = body["demoWallet"]
     # Preserve exact replay of a committed order from the v1 storefront.
     if "demoBuyer" in body:

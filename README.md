@@ -30,11 +30,13 @@ The editor’s pick tilts and moves with the page as you scroll. With reduced mo
   <summary>Book details and account sign-in</summary>
   <p><img src="docs/screenshots/detail.png" width="390" alt="Compact mobile book detail with price, prominent Add to cart button, and short action buttons."></p>
   <p><img src="docs/screenshots/account.png" alt="Portuguese sign-in page with an illustrated Folio account panel, email form and Google sign-in button."></p>
+  <p><img src="docs/screenshots/account-mobile.png" width="390" alt="Mobile Portuguese account page with email sign-in and Google option below the illustrated book panel."></p>
 </details>
 
 <details>
   <summary>Demo payment choices</summary>
-  <p><img src="docs/screenshots/payment.png" alt="Reviewed cart with a Mercado Pago or PayPal demo payment selector and a total-price confirmation button."></p>
+  <p><img src="docs/screenshots/payment.png" alt="Reviewed Brazil cart with Mercado Pago and PayPal choices and a total-price confirmation button."></p>
+  <p><img src="docs/screenshots/payment-mobile.png" width="390" alt="Mobile checkout with the Brazil market, demo wallet choices, and the total-price confirmation button."></p>
 </details>
 
 ## Roadmap progress
@@ -56,7 +58,7 @@ A milestone is verified when all its acceptance checks pass. The tracker records
 
 The compact book details card keeps the cover, author, price and **Add to cart** action together on mobile. The catalog pagination previews two covers from the next page. The account area provides email and Google sign-in, receipts and profile controls.
 
-After reviewing a cart, choose a Mercado Pago or PayPal demo method. The choice is recorded on the receipt. Provider links open their public websites. No live payment account, token, or payment processing is used. The visible total is included in the confirmation action. Both English and Brazilian Portuguese are available.
+After reviewing a cart, choose a payment method for the selected market. Mercado Pago is offered for Brazil, while PayPal is available in both markets. The selected demo method is recorded on the receipt. Provider links open their public websites. No live payment account, token, or payment processing is used. The visible total is included in the confirmation action. Both English and Brazilian Portuguese are available.
 
 ## Architecture and release verification
 

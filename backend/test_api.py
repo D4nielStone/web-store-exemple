@@ -306,3 +306,6 @@ class StoreTest(unittest.TestCase):
         invalid = self.client.post("/api/orders", headers={"Idempotency-Key":str(uuid4())},
                                    json={**payload, "demoWallet":"unknown"})
         self.assertEqual(invalid.status_code, 400)
+        market_mismatch = self.client.post("/api/orders", headers={"Idempotency-Key":str(uuid4())},
+                                           json={**payload, "demoWallet":"mercado-pago"})
+        self.assertEqual(market_mismatch.status_code, 400)

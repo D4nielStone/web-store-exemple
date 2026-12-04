@@ -8,6 +8,8 @@ Folio is a multilingual ebook storefront for a full-stack portfolio project. The
 [![Preview on GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Preview_storefront-28594a?logo=github)](https://d4nielstone.github.io/web-store-exemple/)
 [![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/D4nielStone/web-store-exemple)
 
+The editor’s pick tilts and moves with the page as you scroll. With reduced motion enabled, its cover stays still.
+
 ## Screenshots
 
 <figure>
@@ -16,7 +18,7 @@ Folio is a multilingual ebook storefront for a full-stack portfolio project. The
 
 <details>
   <summary>View the mobile homepage at 390 pixels wide</summary>
-  <p><img src="docs/screenshots/mobile.png" width="390" alt="Mobile homepage with the search field below the Folio logo and the first two books side by side."></p>
+  <p><img src="docs/screenshots/mobile.png" width="390" alt="Mobile homepage with search, country and language controls and the illustrated editor’s pick."></p>
 </details>
 
 <details>

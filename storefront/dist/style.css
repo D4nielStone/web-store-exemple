@@ -550,3 +550,127 @@ dialog .primary {
 .account-page input, .account-page select { padding: .65rem; font: inherit; }
 .account-page button { margin-block: .5rem; padding: .65rem 1rem; cursor: pointer; }
 .account-page #history { display: block; margin-block: 1rem; }
+
+/* Shared paper, ink and binding details across the store. */
+:root {
+    --paper: #f8f6ef;
+    --ink: #183c32;
+    --line: #dcdcd0;
+    --surface: #fffefa;
+    --shadow: 0 10px 32px -22px #36413166;
+}
+body { background: var(--paper); color: #20342d; }
+header { background: var(--surface); border-top: 4px solid var(--ink); }
+.top form { border-radius: 999px; }
+.top form:focus-within { outline: 2px solid #487b62; outline-offset: 2px; }
+.preferences a, .top .cart-link, #orders-link, #cart-return {
+    color: var(--ink); font-weight: 650; text-underline-offset: .25em;
+}
+.genres { gap: 8px; padding-block: 9px; scrollbar-width: thin; }
+.genres button { border: 0; border-radius: 99px; padding: 8px 15px; }
+.genres button[aria-pressed="true"] { color: #fff; background: var(--ink); }
+.genres button:hover:not([aria-pressed="true"]) { background: #edf0e7; }
+.hero {
+    --travel: 0;
+    min-height: clamp(350px, 29vw, 428px);
+    border-radius: 18px;
+    background: linear-gradient(90deg, #f2ecdc 0%, #f2ecdc 32%, #efe8d8f0 42%, #e4e4cd44 68%, transparent 80%),
+                url(art/landscape.webp) 50% 56% / cover;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px #233f321a;
+}
+.hero-copy { width: 54%; padding: 34px 5%; }
+.hero h1 { max-width: 11ch; font-size: clamp(3.6rem, 5.3vw, 5.1rem); line-height: .99; }
+.hero p { color: #374c40; max-width: 38ch; }
+.hero .gold { color: #79532d; }
+.hero-book {
+    width: clamp(144px, 14vw, 206px); right: 16%;
+    transform: perspective(740px) translateY(calc(var(--travel) * 48px))
+               rotateY(calc(-19deg + var(--travel) * 35deg)) rotateZ(calc(7deg - var(--travel) * 12deg));
+    box-shadow: 4px 1px 0 #e8debf, 7px 2px 0 #b3a884, 9px 3px 0 #26382e, 16px 23px 26px #15261866;
+}
+.feature-button, .primary { border-radius: 999px; padding: .72rem 1.3rem; background: var(--ink); color: white; }
+.feature-button::after { content: ""; display: inline-block; width: .47em; height: .47em; margin-left: .7em;
+    border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); vertical-align: .08em; }
+.jacket {
+    display: grid; place-items: center; padding: clamp(16px, 2.5vw, 38px);
+    border-radius: 13px; background: #e8e9dc; overflow: hidden;
+}
+.book:nth-child(4n+2) .jacket { background: #e3e9e5; }
+.book:nth-child(4n+3) .jacket { background: #f0e3d7; }
+.book:nth-child(4n) .jacket { background: #e6e4eb; }
+.jacket img { box-shadow: 2px 2px 0 #cdc6ad, 4px 6px 12px #302f2540; }
+.book h3 { font-size: clamp(1.18rem, 1.7vw, 1.55rem); font-weight: 500; }
+.book .price { color: var(--ink); }
+.section-head { border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+dialog, .account-page, #receipt, #history, #summary, .cart-line, .privacy section {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 15px; box-shadow: var(--shadow);
+}
+dialog { max-height: 90dvh; }
+dialog::backdrop { background: #102820aa; }
+.cart-layout { gap: 24px; }
+.cart-line { padding: clamp(14px, 2vw, 24px); margin-bottom: 12px; }
+.cart-line img, dialog img { box-shadow: 2px 4px 10px #302f2533; }
+.cart-controls button, .pagination button, .privacy button, .account-page button:not(.primary) {
+    border: 1px solid #c8d1c6; background: var(--surface); border-radius: 99px; color: var(--ink);
+}
+#cart-lines > p:only-child {
+    border: 1px solid var(--line); border-radius: 15px; background: var(--surface);
+    padding: 34px 18px; text-align: center; font: 1.6rem/1.3 Georgia, serif; margin: 0;
+}
+#cart-lines > p:only-child::before {
+    content: ""; display: block; height: 84px; margin: 0 auto 16px;
+    background: url(art/horizon.webp) center / auto 84px no-repeat,
+                url(art/fern.webp) calc(50% - 33px) center / auto 68px no-repeat,
+                url(art/ember.webp) calc(50% + 33px) center / auto 68px no-repeat;
+}
+.cart-layout:has(#summary[hidden]) { grid-template-columns: 1fr; }
+#summary { background: #ecf0e5; }
+#summary .primary { width: 100%; }
+#history { padding: 24px; }
+#receipt { border-top: 4px solid #46694f; }
+.account-page { margin-block: clamp(20px, 6vw, 70px); padding: clamp(22px, 4vw, 48px); }
+.account-page input, .privacy form :is(input, textarea, select), .account-page select {
+    color: inherit; border: 1px solid #b9c4b9; background: white; border-radius: 8px; height: auto;
+}
+.account-page #delete { color: #813e2e; }
+.account-page #status:empty { margin: 0; }
+.privacy section { padding: clamp(20px, 4vw, 40px); margin-block: 18px; }
+.privacy nav { padding-block: 12px; }
+.privacy a, footer a { color: var(--ink); text-underline-offset: .2em; }
+.privacy form button { color: white; background: var(--ink); }
+@media (min-width: 681px) {
+    #summary { position: sticky; top: 20px; }
+}
+@media (max-width: 620px) {
+    .hero { min-height: 310px; border-radius: 14px;
+        background-image: linear-gradient(90deg,#f2ecdc 25%,#f2ecdcf2 56%,#eee7d455 80%),url(art/landscape.webp); }
+    .hero-copy { width: 66%; padding: 24px 16px; }
+    .hero h1 { font-size: clamp(2.25rem, 9.6vw, 3.4rem); }
+    .hero-book { right: 6%; width: 24%; }
+    .genres { gap: 4px; }
+    .genres button { padding-inline: 12px; }
+    .cart-layout { gap: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .book img, .feature-button, .primary { transition: transform 180ms ease, background-color 180ms ease; }
+    dialog[open] { animation: reveal-detail 160ms ease-out; }
+    @keyframes reveal-detail { from { opacity: 0; transform: translateY(6px); } }
+}
+@media (hover: hover) {
+    .feature-button:hover, .primary:hover { background-color: #305c48; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .book:hover img { transform: none; }
+    .hero-book { transform: perspective(740px) rotateY(-19deg) rotateZ(7deg); }
+}
+@media (max-width: 620px) {
+    .preferences { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.15fr); align-items: end; }
+    .preferences select { width: 100%; }
+    .preferences .account-link { align-self: end; padding-block: 8px; }
+}
+#detail-body .primary:not(#add-cart) {
+    background: transparent; color: var(--ink); border: 1px solid #aab8a9;
+}
+#close { width: 40px; height: 40px; line-height: 1; border-radius: 50%; }
+#close:hover { background: #e8ede4; }

@@ -123,7 +123,9 @@ function render() {
     const img = element("img");
     img.src = cover(book);
     img.alt = "";
-    link.append(img, element("small",copy[book.genre] ?? book.genre), element("h3",book.title),
+    const jacket = element("div", undefined, "jacket");
+    jacket.append(img);
+    link.append(jacket, element("small",copy[book.genre] ?? book.genre), element("h3",book.title),
       element("span",book.author,"author"), element("strong",price(book),"price"));
     id("books").append(link);
   }
@@ -213,3 +215,37 @@ for (const [key, delta] of [["next",1],["prev",-1]]) {
 }
 id("country").onchange = id("language").onchange = refreshMarket;
 refreshMarket();
+
+// Only sample scroll while the editor's pick is visible and motion is enabled.
+const hero = find(".hero");
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+let heroVisible = false;
+let motionFrame = 0;
+function paintBook() {
+  motionFrame = 0;
+  const travel = Math.min(1, Math.max(0, window.scrollY / (hero.offsetTop + hero.offsetHeight || 1)));
+  hero.style.setProperty("--travel", travel.toFixed(3));
+}
+function queueBookFrame() {
+  if (!motionFrame) motionFrame = requestAnimationFrame(paintBook);
+}
+function syncBookMotion() {
+  window.removeEventListener("scroll", queueBookFrame);
+  window.removeEventListener("resize", queueBookFrame);
+  cancelAnimationFrame(motionFrame);
+  motionFrame = 0;
+  if (heroVisible && !motionPreference.matches) {
+    queueBookFrame();
+    window.addEventListener("scroll", queueBookFrame, {passive:true});
+    window.addEventListener("resize", queueBookFrame);
+  } else if (motionPreference.matches) {
+    hero.style.removeProperty("--travel");
+  }
+}
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entry]) => {
+    heroVisible = entry.isIntersecting;
+    syncBookMotion();
+  }).observe(hero);
+  motionPreference.addEventListener("change", syncBookMotion);
+}

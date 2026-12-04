@@ -32,7 +32,7 @@
     </section>
     <section id="receipt" hidden aria-labelledby="receipt-title">
         <h2 id="receipt-title" tabindex="-1"></h2>
-        <p id="order-id"></p><p id="purchase-market"></p><ul id="purchased"></ul><strong id="paid"></strong>
+        <p id="order-id"></p><p id="purchase-market"></p><ul id="purchased"></ul><strong id="paid"></strong><p id="receipt-wallet" hidden></p>
     </section>
     <div class="cart-layout">
         <div id="cart-lines"></div>
@@ -42,7 +42,13 @@
             <button class="primary" id="review" type="button"></button>
             <p id="review-note"></p>
             <div id="checkout" hidden>
-                <p id="checkout-account"></p>
+                <fieldset id="wallet-options">
+                    <legend id="wallet-label"></legend>
+                    <label class="wallet-choice"><input type="radio" name="wallet" value="mercado-pago"><span class="wallet-mark mp" aria-hidden="true">mp</span><span>Mercado Pago</span></label>
+                    <label class="wallet-choice"><input type="radio" name="wallet" value="paypal" checked><span class="wallet-mark pp" aria-hidden="true">P</span><span>PayPal</span></label>
+                </fieldset>
+                <a id="provider-info" rel="noreferrer" target="_blank"></a>
+                <p id="simulation-note"></p><p id="checkout-account"></p>
                 <button type="button" class="primary" id="place-order"></button>
             </div>
         </section>

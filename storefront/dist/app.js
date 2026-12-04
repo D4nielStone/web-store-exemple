@@ -114,6 +114,20 @@ function render() {
   id("pagination").hidden = pages === 1;
   id("prev").disabled = page === 1;
   id("next").disabled = page === pages;
+  for (const [control, target] of [["prev", page - 1], ["next", page + 1]]) {
+    const button = id(control);
+    button.replaceChildren(element("span", control === "prev" ? copy.previous : copy.next, "page-action"));
+    if (target < 1 || target > pages) continue;
+    const preview = element("span", undefined, "page-covers");
+    for (const book of matches.slice((target - 1) * pageSize, (target - 1) * pageSize + 2)) {
+      const image = element("img");
+      image.alt = "";
+      image.src = cover(book);
+      preview.append(image);
+    }
+    if (control === "next") button.append(preview);
+    else button.prepend(preview);
+  }
   id("page-label").textContent = copy.page(page, pages);
   id("status").textContent = copy.count(matches.length) + (pages > 1 ? " " + copy.page(page,pages) : "");
   id("books").replaceChildren();
@@ -182,8 +196,14 @@ function syncDetail() {
     const view = element("a", copy.cart);
     view.href = "cart.html";
     status.className = "detail-status";
-    body.append(img, element("small",(copy[book.genre] ?? book.genre) + " · " + copy.ebook), title,
-      element("p",copy.by + " " + book.author), element("p",book.description), element("strong",price(book)), add, save, view, status);
+    const info = element("div", undefined, "purchase-info");
+    info.append(element("small",(copy[book.genre] ?? book.genre) + " · " + copy.ebook), title,
+      element("p",copy.by + " " + book.author), element("strong",price(book)));
+    const synopsis = element("details", undefined, "synopsis");
+    synopsis.append(element("summary",copy.synopsis), element("p",book.description));
+    const actions = element("div", undefined, "purchase-actions");
+    actions.append(add, view, save);
+    body.append(img, info, actions, status, synopsis);
   } else body.append(title);
   if (!dialog.open) dialog.showModal();
 }

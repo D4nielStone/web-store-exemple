@@ -117,3 +117,13 @@ class CatalogBrowserTest(unittest.TestCase):
         page.locator('[data-action="remove"]').click()
         expect(page.locator("#back")).to_be_focused()
         expect(page.locator("#cart-lines")).to_have_text("Seu carrinho está vazio.")
+
+    def test_next_page_invites_with_book_covers(self):
+        page = self.page
+        previews = page.locator("#next .page-covers img")
+        expect(previews).to_have_count(2)
+        self.assertEqual(previews.evaluate_all("(els)=>els.map(e=>e.alt)"), ["", ""])
+        page.locator("#next").click()
+        expect(page.locator("#page-label")).to_have_text("Page 2 of 2")
+        expect(page.locator("#books .book")).to_have_count(2)
+        expect(page.locator("#prev .page-covers img")).to_have_count(2)

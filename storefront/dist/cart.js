@@ -7,6 +7,20 @@ try { pending = JSON.parse(sessionStorage.getItem("folio-checkout")); } catch { 
 const fullStore = document.documentElement.dataset.catalog !== "catalog.json";
 const money = cents => formatter.format(cents / 100);
 
+const wallets = {
+  "mercado-pago": {name:"Mercado Pago", url:"https://www.mercadopago.com.br/"},
+  paypal: {name:"PayPal", url:"https://www.paypal.com/"}
+};
+function selectedWallet() {
+  return document.querySelector('input[name="wallet"]:checked').value;
+}
+function updateWallet() {
+  const provider = wallets[selectedWallet()];
+  id("provider-info").href = provider.url;
+  id("provider-info").textContent = copy.providerInfo(provider.name);
+}
+id("wallet-options").onchange = updateWallet;
+
 function localize() {
   const lang = id("language").value;
   copy = languages[lang];
@@ -15,6 +29,9 @@ function localize() {
   id("privacy-link").textContent = copy.privacy;
   id("privacy-link").href = "privacy.html#" + (copy === languages.en ? "en" : "pt");
   document.documentElement.lang = lang;
+  id("wallet-label").textContent = copy.wallet;
+  id("simulation-note").textContent = copy.simulation;
+  updateWallet();
   document.title = "Folio · " + copy.cartTitle;
   for (const [key,text] of Object.entries({"cart-title":copy.cartTitle, "language-label":copy.language,
     "country-label":copy.country, "back":copy.browse, "summary-title":copy.summary,
@@ -83,6 +100,9 @@ function showReceipt(order) {
     new Intl.DisplayNames([language], {type:"region"}).of(order.country) + " · " + order.currency;
   id("purchased").replaceChildren(...order.items.map(line => element("li",
     line.title + " · " + line.quantity + " × " + currency.format(line.unitCents / 100))));
+  const provider = wallets[order.demoWallet];
+  id("receipt-wallet").hidden = !provider;
+  id("receipt-wallet").textContent = provider ? copy.wallet + " · " + provider.name : "";
   id("paid").textContent = copy.paid + " · " + currency.format(order.totalCents / 100);
   cart = null;
   id("receipt").hidden = id("cart-return").hidden = id("orders-link").hidden = false;
@@ -160,6 +180,7 @@ async function load(marketChanged = false, focusHeading = false) {
 }
 function busy(value) {
   writing = value;
+  id("wallet-options").disabled = value;
   id("orders-link").inert = value;
   id("country").disabled = id("language").disabled = value;
 }
@@ -203,6 +224,8 @@ id("review").onclick = async () => {
       id("review-note").textContent = fullStore ? copy.confirmed : copy.previewCheckout;
       id("checkout-account").textContent = result.account ? copy.signedIn + " " + result.account.email : copy.guest;
       id("checkout").hidden = !fullStore;
+      id("place-order").textContent = copy.payDemo(money(result.totalCents));
+      if (fullStore) document.querySelector('input[name="wallet"]:checked').focus();
     }
   } catch {
     id("cart-status").textContent = copy.cartError;
@@ -229,7 +252,7 @@ function showPending() {
 async function submitOrder() {
   if (writing || !fullStore || (!pending && (id("checkout").hidden || !cart?.canReview))) return;
   if (!pending) {
-    const payload = {country:cart.country, currency:cart.currency, language:id("language").value,
+    const payload = {demoWallet:selectedWallet(), country:cart.country, currency:cart.currency, language:id("language").value,
       items:cart.items.map(line => ({
         bookId:line.id, quantity:line.quantity, expectedUnitCents:line.cents
       }))};

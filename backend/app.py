@@ -54,7 +54,7 @@ def integer_arg(name, default):
 def checkout_payload(body):
     if not isinstance(body, dict):
         abort(400, "Provide a JSON checkout object.")
-    if body.keys() - {"country", "currency", "language", "items", "demoBuyer"}:
+    if body.keys() - {"country", "currency", "language", "items", "demoBuyer", "demoWallet"}:
         abort(400, "Unknown checkout field.")
     country, currency = body.get("country"), body.get("currency")
     if not isinstance(country, str) or not isinstance(currency, str):
@@ -81,6 +81,10 @@ def checkout_payload(body):
         seen.add(book)
     payload = dict(country=country, currency=currency, language=language(body.get("language", "en")),
                    items=sorted(normalized, key=lambda i: i["bookId"]))
+    if "demoWallet" in body:
+        if body["demoWallet"] not in ("paypal", "mercado-pago"):
+            abort(400, "Unsupported demo wallet.")
+        payload["demoWallet"] = body["demoWallet"]
     # Preserve exact replay of a committed order from the v1 storefront.
     if "demoBuyer" in body:
         payload["demoBuyer"] = body["demoBuyer"]
@@ -88,9 +92,12 @@ def checkout_payload(body):
 
 
 def confirmation(conn, order_id):
-    order = conn.execute("SELECT id, country, currency FROM orders WHERE id=%s", (order_id,)).fetchone()
+    order = conn.execute("""SELECT id, country, currency, request_payload->>'demoWallet' AS "demoWallet"
+                            FROM orders WHERE id=%s""", (order_id,)).fetchone()
     if not order:
         abort(404, "Order not found.")
+    if order["demoWallet"] is None:
+        del order["demoWallet"]
     items = conn.execute("""
         SELECT book_id AS "bookId", title, quantity, unit_cents AS "unitCents"
         FROM order_items WHERE order_id=%s ORDER BY book_id

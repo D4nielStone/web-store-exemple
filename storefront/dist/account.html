@@ -6,7 +6,10 @@
 <body><header><div class="top wrap"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>folio<span class="dot">.</span></a>
 <a id="back" class="cart-link" href="./"></a></div></header>
 <main class="wrap account-page">
-<select id="lang" aria-label="Language"><option value="en">English</option><option value="pt-BR">Português (Brasil)</option></select>
+<section class="account-banner" aria-labelledby="banner-heading">
+<img src="art/ember.webp" alt=""><img src="art/fern.webp" alt=""><img src="art/horizon.webp" alt="">
+<div><span id="banner-kicker"></span><h2 id="banner-heading"></h2><p id="banner-note"></p></div>
+</section><div class="account-inner"><select id="lang" aria-label="Language"><option value="en">English</option><option value="pt-BR">Português (Brasil)</option></select>
 <h1 id="heading"></h1>
 <section id="access" hidden>
 <form id="credentials"><label><span id="email-label"></span><input name="email" type="email" maxlength="254" required autocomplete="username"></label>
@@ -14,6 +17,7 @@
 <button class="primary" id="submit"></button></form>
 <button id="switch" type="button"></button>
 <div id="google"></div><p id="google-note"></p></section>
-<section id="profile" hidden><p id="identity"></p><a id="history" href="cart.html#orders"></a>
+<section id="profile" hidden><div class="member"><span id="monogram" aria-hidden="true"></span><p id="identity"></p></div>
+<nav class="member-menu"><a id="history" href="cart.html#orders"></a><a id="member-cart" href="cart.html"></a><a id="member-privacy" href="privacy.html"></a></nav>
 <button id="logout"></button><button id="delete"></button></section>
-<p id="status" role="status" aria-live="polite"></p></main></body></html>
+<p id="status" role="status" aria-live="polite"></p></div></main></body></html>

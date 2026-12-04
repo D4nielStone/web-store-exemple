@@ -290,3 +290,19 @@ class StoreTest(unittest.TestCase):
             self.assertEqual(self.client.post("/api/account/google", json={"credential":"simulated"}).status_code, 401)
             verify.return_value.update(nonce=nonce, sub="other-subject")
             self.assertEqual(self.client.post("/api/account/google", json={"credential":"simulated"}).status_code, 409)
+
+
+    def test_demo_wallet_validation_and_receipt_replay(self):
+        headers = {"Idempotency-Key":str(uuid4())}
+        payload = {"country":"US", "currency":"USD",
+                   "items":[{"bookId":"ember","quantity":1,"expectedUnitCents":499}],
+                   "demoWallet":"paypal"}
+        created = self.client.post("/api/orders", headers=headers, json=payload)
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.json["demoWallet"], "paypal")
+        replay = self.client.post("/api/orders", headers=headers, json=payload)
+        self.assertEqual((replay.status_code, replay.json), (200, created.json))
+        self.assertEqual(self.client.get("/api/orders/" + created.json["id"]).json["demoWallet"], "paypal")
+        invalid = self.client.post("/api/orders", headers={"Idempotency-Key":str(uuid4())},
+                                   json={**payload, "demoWallet":"unknown"})
+        self.assertEqual(invalid.status_code, 400)

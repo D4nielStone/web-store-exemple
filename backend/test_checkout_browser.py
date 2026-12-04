@@ -139,3 +139,19 @@ class CheckoutBrowserTest(unittest.TestCase):
         page.get_by_label("Senha", exact=True).fill("fictional password")
         page.get_by_role("button", name="Entrar", exact=True).click()
         expect(page.locator("#identity")).to_have_text("reader@example.test")
+
+    def test_demo_wallet_is_recorded_and_replayed(self):
+        page = self.shopper()
+        page.locator("#review").click()
+        expect(page.locator("#wallet-options")).to_be_visible()
+        page.locator('input[name="wallet"][value="mercado-pago"]').check()
+        expect(page.locator("#provider-info")).to_have_attribute("href", "https://www.mercadopago.com.br/")
+        with page.expect_response("**/api/orders") as result:
+            page.locator("#place-order").click()
+        self.assertEqual(result.value.status, 201)
+        order = result.value.json()
+        self.assertEqual(order["demoWallet"], "mercado-pago")
+        expect(page.locator("#receipt-wallet")).to_contain_text("Mercado Pago")
+        page.reload()
+        expect(page.locator("#receipt-wallet")).to_contain_text("Mercado Pago")
+        self.assertEqual(page.locator("#receipt-wallet").is_visible(), True)

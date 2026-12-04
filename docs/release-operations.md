@@ -4,6 +4,8 @@
 
 The GitHub Pages site serves the static catalog preview. The live store serves the frontend and JSON API from the same HTTPS origin on Render. Render terminates TLS and provides managed perimeter DDoS protection. A single Node.js process runs Express and its in-memory rate counters. PostgreSQL 17 in Oregon accepts private Render connections only. Pending migrations and the one-time fictional seed run before the web process starts. Keep unrelated private-network callers outside this service’s trust boundary. [Render DDoS protection](https://render.com/docs/ddos-protection) · [Blueprint](../render.yaml)
 
+The existing Render service was created outside the repository Blueprint and still uses the Python runtime with `python -m pip install -r backend/requirements.txt`. That command fails because the Python backend has been removed. Set the existing service runtime to Node, build command to `npm ci`, start command to `npm run db:init && npm start`, and health check to `/healthz`. `.node-version` selects Node 22. These settings are in `render.yaml`; they need to be applied to the already-created service from Render Dashboard or by syncing a Blueprint.
+
 The demo uses free compute. Requests after idle periods may wait for startup. The free database is scheduled to expire on January 3, 2027 at 02:12 UTC. The owner must migrate or upgrade it to keep the demo online beyond that date. [Render free service lifecycle](https://render.com/docs/free)
 
 ## Release checks and measurements

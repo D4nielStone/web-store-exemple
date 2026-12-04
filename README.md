@@ -52,7 +52,7 @@ The editor’s pick tilts and moves with the page as you scroll. With reduced mo
 | 3. Shopping cart             | In progress | Persistent cart, market-specific subtotals, price review, keyboard and screen reader support                                             | Reverify cart API behavior.                                                                             |
 | 4. Checkout and inventory    | In progress | Reviewed-cart demo checkout, stock deductions, and conflict handling                                                                     | Reverify transactions and concurrent buyers on PostgreSQL.                                             |
 | 5. Confirmation and recovery | In progress | Receipt history and idempotent checkout recovery                                                                                        | Reverify receipts and retries.                                                                         |
-| 6. Publication               | In progress | Render and Pages configuration                                                                                                           | Deploy Node.js release and rerun publication checks.                                                    |
+| 6. Publication               | In progress | Render and Pages configuration                                                                                                           | Switch the existing Render service from Python to Node.js, deploy, and rerun publication checks.       |
 
 A milestone is verified when all its acceptance checks pass. The tracker records those checks, the remaining effort estimates, and the session log. [Project tracker](PROJECT_TRACKER.md)
 
@@ -64,7 +64,7 @@ After reviewing a cart, choose a payment method for the selected market. Mercado
 
 ## Architecture and release verification
 
-The live request path runs from the browser through Render’s HTTPS edge to Node.js, Express and private PostgreSQL. GitHub Pages hosts the static catalog preview. Run `npm run benchmark` with the development database configured to measure catalog-query timings. The operations guide includes the workload, SQL review, rate limits, privacy inventory and private request workflow. [Release operations](docs/release-operations.md)
+The live request path runs from the browser through Render’s HTTPS edge to Node.js, Express and private PostgreSQL. `backend/server.js` starts the process, `backend/app.js` wires route modules, and `backend/store-service.js` contains shared PostgreSQL operations. GitHub Pages hosts the static catalog preview. Run `npm run benchmark` with the development database configured to measure catalog-query timings. The existing Render service still needs its Dashboard runtime and commands switched from Python to Node.js; the last build used the stale Python command. [Release operations](docs/release-operations.md)
 
 ## Run the full stack
 
@@ -74,10 +74,11 @@ Use Node.js 22 or newer and a running PostgreSQL 17 server. From the repository 
 npm ci
 ```
 
-With a local PostgreSQL role allowed to create databases and authenticate through the local socket, create an empty database once. If you already have an empty database, set `DATABASE_URL` to its connection string instead.
+With a local PostgreSQL role allowed to create databases and authenticate through the local socket, create an empty database once. Node's `pg` driver needs `PGHOST` set to the PostgreSQL socket directory for peer authentication; on Ubuntu this is usually `/var/run/postgresql`. If you use a TCP database, set `DATABASE_URL` to its host, port, database, username, and password instead.
 
 ```sh
 createdb folio
+export PGHOST=/var/run/postgresql
 export DATABASE_URL=postgresql:///folio
 npm run db:init
 npm start
@@ -119,7 +120,7 @@ To try a fictional purchase locally, generate a key once and reuse it when retry
 
 ```sh
 key=$(node -e 'console.log(require("node:crypto").randomUUID())')
-curl -i http://127.0.0.1:8413/api/orders \
+curl -i http://127.0.0.1:8000/api/orders \
   -H "Idempotency-Key: $key" -H 'Content-Type: application/json' \
   -d '{"country":"BR","currency":"BRL","language":"pt-BR","items":[{"bookId":"ember","quantity":1,"expectedUnitCents":1990}]}'
 ```

@@ -39,7 +39,7 @@ The operations guide records the deployed settings, staging checks and data inve
 
 Initial remaining effort is **40 person-hours**. At an assumed **4 active hours per workday**, that is **10 workdays after implementation starts**. A calendar release date depends on the actual start date, availability, and time spent waiting for dependencies.
 
-Current remaining estimate: **13 person-hours**.
+Current remaining estimate: **14 person-hours**.
 
 At each handoff, sum the active minutes in the log for actual effort. Re-estimate the unfinished work in each row from what remains to build and verify. Set verified rows to zero hours. Divide total remaining hours by available hours per workday and round up for the revised forecast. Keep blocked milestones open and record what must happen before work can resume.
 
@@ -50,6 +50,7 @@ Use one row per uninterrupted work session. Record local dates and times with a 
 | Milestone | Contributor | Start | End | Active minutes | Result, evidence, and next action |
 | --- | --- | --- | --- | ---: | --- |
 | 1 | Codex | 2026-12-04 18:40 -03:00 | 2026-12-04 18:46 -03:00 | 6 | Replaced Flask modules and Python dependencies with Express routes, PostgreSQL pool/migrations and seed runner, account and privacy routes, retention, benchmark, and admin CLI. Updated Render, CI, README and operations docs. `npm ci`, Node.js syntax checks, and `git diff --check` passed; dependency audit reported no vulnerabilities. Integration, browser and deployment checks remain pending. Next: run PostgreSQL-backed acceptance checks on Node.js, then deploy and verify the release candidate. |
+| 6 | Codex | 2026-12-04 19:00 -03:00 | 2026-12-04 19:16 -03:00 | 16 | Split Express into app/bootstrap, HTTP utilities, store services, page/catalog/cart/order/account/privacy routes, and a retention worker. Added database-backed `/healthz`, pinned Render Node 22 with `.node-version`, and aligned Blueprint resource names and health path with the live resources. Node syntax, YAML parsing, and `git diff --check` passed. Render logs confirm the failed deploy used the existing Python Dashboard command to install the removed requirements file; the log also confirms Node 22 is recognized. Dashboard access requires sign-in to change the existing service settings. Next: update/sync the service to Node, then run PostgreSQL/browser checks and verify deploy. |
 | 1 | Codex | 2026-12-03 16:43 -03:00 | 2026-12-03 16:48 -03:00 | 5 | Site source 6c2d50b. Chrome checks passed for six covers, featured details, saving, author search, empty-result reset, and a 390 px viewport without page overflow. See the README for reproduction. Next: implement the PostgreSQL schema, seed, and catalog API. |
 | 1 | Codex | 2026-12-03 16:54 -03:00 | 2026-12-03 16:55 -03:00 | 1 | Captured and inspected Chrome screenshots at 1440 × 1040 and 390 × 844. Checked README milestone statuses and local image paths. Remaining estimate stays at 38 hours. Next: PostgreSQL schema, seed, and catalog API. |
 | 6 | Codex | 2026-12-03 17:02 -03:00 | 2026-12-03 17:03 -03:00 | 1 | [Pages deployment](https://github.com/D4nielStone/web-store-exemple/actions/runs/47191745165) passed for 0dd934f. Verified the deployed HTML, CSS, JavaScript and artwork against the repository. Next: verify the purchase flow after checkout implementation. |

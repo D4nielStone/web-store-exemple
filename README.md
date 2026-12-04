@@ -1,10 +1,12 @@
 # Folio bookstore
 
-[![Verified milestones: 5 of 6](https://img.shields.io/badge/verified_milestones-5_of_6-28594a)](PROJECT_TRACKER.md#milestones)
+[![Verified milestones: 6 of 6](https://img.shields.io/badge/verified_milestones-6_of_6-28594a)](PROJECT_TRACKER.md#milestones)
 
 Folio is a multilingual ebook storefront for a full-stack portfolio project. The homepage features six fictional books with original cover artwork. Visitors can search by title or author, filter by genre, sort by title or price, read a synopsis, save books to a shelf, and manage a shopping cart with market-specific prices.
 
+[![Shop the live demo](https://img.shields.io/badge/Live_demo-Shop_on_Render-28594a)](https://folio-bookstore-tnwr.onrender.com/)
 [![Preview on GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Preview_storefront-28594a?logo=github)](https://d4nielstone.github.io/web-store-exemple/)
+[![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/D4nielStone/web-store-exemple)
 
 ## Screenshots
 
@@ -33,9 +35,13 @@ Folio is a multilingual ebook storefront for a full-stack portfolio project. The
 | 3. Shopping cart | Verified | Persistent cart, market-specific subtotals, explicit price review, keyboard controls, and screen reader announcements | Cart acceptance checks passed. |
 | 4. Checkout and inventory | Verified | Reviewed-cart checkout with fictional readers, atomic stock deductions, confirmation, and editable stock conflicts | Checkout and inventory checks passed. |
 | 5. Confirmation and recovery | Verified | Reopen receipts from cart order history and recover interrupted checkouts using the original attempt key | Receipt and retry checks passed. |
-| 6. Publication | In progress | GitHub Pages storefront preview | Publish the public HTTPS store, verify a mobile purchase, and document CI tests and reproducible performance measurements. Complete the [high-priority security and local privacy tasks](PROJECT_TRACKER.md#high-priority-release-tasks), including SQL injection, DDoS and bot defenses and an LGPD applicability review. |
+| 6. Publication | Verified | Public HTTPS checkout, Pages preview, private rights form, Actions tests and reproducible catalog benchmark | [Release verification evidence](https://github.com/D4nielStone/web-store-exemple/releases/tag/v1.0.0) |
 
 A milestone is verified when all its acceptance checks pass. The tracker records those checks, the remaining effort estimates, and the session log. [Project tracker](PROJECT_TRACKER.md)
+
+## Architecture and release verification
+
+The live request path runs from the browser through Render’s HTTPS edge to Gunicorn, Flask and private PostgreSQL. GitHub Pages hosts the static catalog preview. Run `python -m backend.benchmark` with the development database configured to reproduce the catalog measurements. The operations guide includes the workload, reference timings, SQL review, rate limits, privacy inventory and private request workflow. [Release operations](docs/release-operations.md)
 
 ## Run the full stack
 

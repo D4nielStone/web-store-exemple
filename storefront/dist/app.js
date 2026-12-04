@@ -15,6 +15,8 @@ function translate(language) {
   copy = languages[language];
   id("privacy-link").textContent = copy.privacy;
   id("privacy-link").href = "privacy.html#" + (copy === languages.en ? "en" : "pt");
+  id("live-store").hidden = document.documentElement.dataset.catalog === "/api/books";
+  id("live-store").textContent = language === "en" ? "Shop the live store" : "Comprar na loja";
   document.documentElement.lang = language;
   document.title = "Folio · " + copy.store;
   for (const [key, text] of Object.entries({

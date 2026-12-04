@@ -26,6 +26,17 @@ The editor’s pick tilts and moves with the page as you scroll. With reduced mo
   <p><img src="docs/screenshots/cart.png" alt="Reviewed cart with two books, USD subtotal, and the Place demo order button."></p>
 </details>
 
+<details>
+  <summary>Book details and account sign-in</summary>
+  <p><img src="docs/screenshots/detail.png" width="390" alt="Compact mobile book detail with price, prominent Add to cart button, and short action buttons."></p>
+  <p><img src="docs/screenshots/account.png" alt="Portuguese sign-in page with an illustrated Folio account panel, email form and Google sign-in button."></p>
+</details>
+
+<details>
+  <summary>Demo payment choices</summary>
+  <p><img src="docs/screenshots/payment.png" alt="Reviewed cart with a Mercado Pago or PayPal demo payment selector and a total-price confirmation button."></p>
+</details>
+
 ## Roadmap progress
 
 **The database-backed store supports browsing through demo checkout.** The storefront supports English and Brazilian Portuguese for the United States and Brazil. Visitors can browse the Brazilian catalog in English and see its BRL prices, or browse the US catalog in Portuguese and see its USD prices. The selected country determines which books are available and what they cost.
@@ -40,6 +51,12 @@ The editor’s pick tilts and moves with the page as you scroll. With reduced mo
 | 6. Publication | Verified | Public HTTPS checkout, Pages preview, private rights form, Actions tests and reproducible catalog benchmark | [Release verification evidence](https://github.com/D4nielStone/web-store-exemple/releases/tag/v1.0.0) |
 
 A milestone is verified when all its acceptance checks pass. The tracker records those checks, the remaining effort estimates, and the session log. [Project tracker](PROJECT_TRACKER.md)
+
+## Book details, accounts and demo payment
+
+The compact book details card keeps the cover, author, price and **Add to cart** action together on mobile. The catalog pagination previews two covers from the next page. The account area provides email and Google sign-in, receipts and profile controls.
+
+After reviewing a cart, choose a Mercado Pago or PayPal demo method. The choice is recorded on the receipt. Provider links open their public websites. No live payment account, token, or payment processing is used. The visible total is included in the confirmation action. Both English and Brazilian Portuguese are available.
 
 ## Architecture and release verification
 

@@ -142,8 +142,12 @@ class CheckoutBrowserTest(unittest.TestCase):
 
     def test_demo_wallet_is_recorded_and_replayed(self):
         page = self.shopper()
+        page.select_option("#language", "pt-BR")
         page.locator("#review").click()
         expect(page.locator("#wallet-options")).to_be_visible()
+        expect(page.locator("#wallet-label")).to_have_text("Escolha uma forma de pagamento")
+        expect(page.locator("#simulation-note")).to_contain_text("Nenhum pagamento é criado")
+        expect(page.locator("#place-order")).to_contain_text("Confirmar simulação")
         page.locator('input[name="wallet"][value="mercado-pago"]').check()
         expect(page.locator("#provider-info")).to_have_attribute("href", "https://www.mercadopago.com.br/")
         with page.expect_response("**/api/orders") as result:

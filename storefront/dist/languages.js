@@ -1,6 +1,6 @@
 const languages = {
   en: {
-    synopsis:"Read synopsis", wallet:"Choose a demo payment method", simulation:"Payment simulation only. No money will be charged.", demoWallet:"Demo payment method",
+    synopsis:"Read synopsis", wallet:"Choose a demo payment method", simulation:"Demo only. No payment is created or charged.", demoWallet:"Demo payment method",
     providerInfo:name=>"About " + name, payDemo:amount=>"Confirm demo payment · " + amount,
     privacy:"Privacy", language:"Language", country:"Country", US:"United States · USD", BR:"Brazil · BRL",
     skip:"Skip to books", home:"Folio home", store:"Ebook Store", shelf:"My shelf",
@@ -29,7 +29,7 @@ const languages = {
     unavailable:"This book is unavailable in the selected country."
   },
   "pt-BR": {
-    synopsis:"Ler sinopse", wallet:"Escolha uma forma de pagamento", simulation:"Simulação de pagamento. Nenhum valor será cobrado.", demoWallet:"Forma de pagamento fictícia",
+    synopsis:"Ler sinopse", wallet:"Escolha uma forma de pagamento", simulation:"Demonstração. Nenhum pagamento é criado ou cobrado.", demoWallet:"Forma de pagamento fictícia",
     providerInfo:name=>"Sobre " + name, payDemo:amount=>"Confirmar simulação · " + amount,
     privacy:"Privacidade", language:"Idioma", country:"País", US:"Estados Unidos · USD", BR:"Brasil · BRL",
     skip:"Pular para os livros", home:"Início da Folio", store:"Loja de livros digitais", shelf:"Minha estante",

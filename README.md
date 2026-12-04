@@ -30,7 +30,7 @@ The editor’s pick tilts and moves with the page as you scroll. With reduced mo
   <summary>Book details and account sign-in</summary>
   <p><img src="docs/screenshots/detail.png" width="390" alt="Compact mobile book detail with price, prominent Add to cart button, and short action buttons."></p>
   <p><img src="docs/screenshots/account.png" alt="Portuguese sign-in page with an illustrated Folio account panel, email form and Google sign-in button."></p>
-  <p><img src="docs/screenshots/account-mobile.png" width="390" alt="Mobile Portuguese account page with email sign-in and Google option below the illustrated book panel."></p>
+  <p><img src="docs/screenshots/account-mobile.png" width="390" alt="Mobile Portuguese account page with an illustrated Folio panel and email sign-in form."></p>
 </details>
 
 <details>

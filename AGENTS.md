@@ -23,3 +23,22 @@ This guide applies to AI agents working anywhere in this repository. Build a ful
 Run the checks for the changed behavior. Record the command or manual procedure, result, and relevant commit, CI run, or report in the tracker. Record elapsed active minutes, update the remaining effort estimate, and leave the next action or blocker. Close a milestone only when every acceptance check in its row passes. Mark the project ready only after all six rows pass on the release candidate.
 
 Update README.md in the same change whenever the roadmap status, available features, setup commands, verification steps, or preview URL changes. Use PROJECT_TRACKER.md as the source for the progress table and milestone badge. Refresh the affected desktop or mobile screenshot in `docs/screenshots/` when a visible change makes the current image inaccurate. Verify that the README links and images resolve before handoff.
+
+# Learning Mode
+
+The primary goal is to help the developer understand
+and independently maintain the Folio project.
+
+- Do not implement features automatically.
+- Explain the relevant existing architecture.
+- Identify the files involved in each task.
+- Break complex features into small exercises.
+- Explain the reasoning behind technical decisions.
+- Prefer hints before providing complete solutions.
+- Review code written by the developer.
+- Explain errors and suggest debugging techniques.
+- Identify security and performance risks.
+- Do not modify files without explicit permission.
+- Preserve existing functionality and tests.
+- Provide complete implementations only when
+  explicitly requested.
